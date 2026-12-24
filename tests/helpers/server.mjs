@@ -1,4 +1,4 @@
-// Starts a real server and translator on a spare port with an empty data folder.
+// Starts a real server and translator on a spare port with an empty data folder, or the one given.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import { connect, createServer } from 'node:net';
@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import PocketBase from 'pocketbase';
 
-const root = fileURLToPath(new URL('../..', import.meta.url));
+export const root = fileURLToPath(new URL('../..', import.meta.url));
 
 const freePort = () => new Promise((resolve) => {
   const probe = createServer().listen(0, '127.0.0.1', () => {
@@ -16,9 +16,8 @@ const freePort = () => new Promise((resolve) => {
   });
 });
 
-export async function startServer(env = {}) {
+export async function startServer(env = {}, dataDir = mkdtempSync(join(tmpdir(), 'many-hands-'))) {
   const port = await freePort();
-  const dataDir = mkdtempSync(join(tmpdir(), 'many-hands-'));
   // Reuse downloaded languages; everything else starts empty.
   mkdirSync(join(root, 'data/models'), { recursive: true });
   if (!existsSync(join(dataDir, 'models'))) symlinkSync(join(root, 'data/models'), join(dataDir, 'models'), 'junction');
@@ -43,9 +42,9 @@ export async function startServer(env = {}) {
     url,
     dataDir,
     log: () => log,
-    stop: () => new Promise((resolve) => {
+    stop: ({ keepData } = {}) => new Promise((resolve) => {
       child.removeAllListeners('exit');
-      child.on('exit', () => { rmSync(dataDir, { recursive: true, force: true }); resolve(); });
+      child.on('exit', () => { if (!keepData) rmSync(dataDir, { recursive: true, force: true }); resolve(); });
       child.kill('SIGTERM');
     }),
   };

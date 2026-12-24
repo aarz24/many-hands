@@ -150,6 +150,7 @@ phone or browser ── posts, replies ──▶ PocketBase (one file, stores ev
 
 - A message appears at once in its own language. Translations land a moment later. Each direction, say Spanish to English, has its own engine, so one message goes into several languages at once and a broken engine can't stop the others.
 - Phones write speech down without question marks, and the free translator then takes "can anyone help" for "someone can help". `src/lib/punctuate.mjs` puts the marks back. When it isn't sure, it leaves the sentence alone and shows whoever spoke a button: "Is this a question?"
+- The free Indonesian model learned written Indonesian, not the way neighbours talk: "kipas saya mati" (my fan is dead) became "my fan is off", and every child a son. `server/translator/indonesian.mjs` gives it words it knows and corrects what it always gets wrong. Found another one? Add a line there and a test in `tests/translator.test.mjs`. The post itself keeps the words that were said, one tap away for everyone.
 - With no signal, the app opens and works from what it last saw. Anything you do waits, and is sent exactly once.
 - The app is Expo and React Native, so the same code makes the website, the iPhone app and the Android app. So far only the website has been tried by hand. The other two compile, but still need a run on real phones.
 

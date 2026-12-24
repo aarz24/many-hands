@@ -12,10 +12,13 @@
 // need, offer: a question only there. Whoever writes "bisa bantu" anywhere else offers it
 // has:    the same as asks, but always part of one sentence
 // says:   a whole sentence that is not a question: "mesin jahit saya rusak"
+// ends:   a whole question with a new sentence after it: "can anyone help I need a ladder"
+// half:   not a whole one after these: "karena mesin jahit saya rusak"
 // unless: none of that after these: "saya tidak tahu siapa yang bisa"
 // never:  not a question with these anywhere
 // one:    no new sentence after these: "on Sunday can anyone", "but can you"
 const NOT_AFTER_CAN = '(?! (will|would|can|could|should|might|may|must|think|guess|hope|suppose))(?= \\S)';
+const KIN = '(anak([- ]anak)?|bayi|suami|istri|ibu|mama|bapak|ayah|papa|nenek|kakek|adik|kakak)( (saya|aku|kami)|ku)';
 const WORDS = {
   en: {
     asks: `(can|could|would|will) (any|some)(one|body)|(does|has|is) any(one|body)|does some(one|body)|is there any(one|body)?(?! time)|(can|could|would|will) you${NOT_AFTER_CAN}|(can|could|may) (I|we)${NOT_AFTER_CAN}|is (it|that|this) (ok|okay|alright|fine)|do you (have|know|need|want)|what time (can|could|do|does|should|would|will) (I|you|we|they|it)|^(who(se \\S+)? (is|has|can|could|wants|needs|will|would)|which (one|day|size|floor|house|way|kind|type)|why|(what|where|when|how)(['’]s| (do|does|did|can|could|should|would|will))|(where|when|how) (is|are|was|were)|what (is|are|was|were) (the|this|that|it|your|wrong|needed|going)|what (time|days?|kind|size|sort|type|if|about)|how (much|many|long|soon|far|often|old|big|heavy|about)|should (I|we)|(can|could|would|will|is|are|was|were|does|has) (I|you|we|they|he|she|it|there|this|that|these|those|the|my|your|our|any\\S*|some\\S*)|did (I|you|we|they|he|she|the|any\\S*)|(do|have|may|shall) (I|you|we|they|any\\S*)|any(one|body) (got|have|know|need|want|free|selling)(?!.* please))`,
@@ -65,15 +68,17 @@ const WORDS = {
     one: '^(कल|आज|अभी|परसों|\\S+वार)( \\S+){0,3}$|(और|लेकिन|पर|मगर|तो|या)$',
   },
   id: {
-    asks: 'ada (yang|yg) bisa ((saya|aku|kami) )?(bantu|bantuin|membantu|dibantu|tolong|tolongin|menolong)|ada (nggak|gak|ga|tidak) (yang|yg)|siapa (yang|yg) (bisa|punya|bersedia|mau(?!.* (bisa|boleh|ambil|datang)( |$)))|((tapi|tetapi) )?(apa(kah)? ada (yang|yg|orang)|apakah (kamu|anda|kalian|bisa|boleh|masih)|(bisa|ada|boleh)kah)|(jam berapa|hari apa)(?= \\S)|^((apa|bisa|ada|mau|boleh|siapa|kapan|masih|sudah|perlu)kah|apa(?! (saja|aja|pun|adanya|boleh buat|lagi|yang|yg))|apa (yang|yg) ((kamu|anda|kalian) (butuh|butuhkan|perlu|perlukan|cari|punya|mau)|(bisa|harus|perlu) (saya|aku|kami|di\\S+)|rusak|terjadi|salah)|siapa (punya|bisa|nama\\S*|((yang|yg) )?(mau|butuh|perlu|ingin|jual|lihat)(?!.* (bisa|boleh|ambil|datang)( |$))|(yang|yg) (tahu|tau|lihat|kenal))|(kapan|di ?mana|ke ?mana|berapa)(?! (saja|aja|pun|lagi|hari))|bagaimana(?! pun)|gimana|kenapa|mengapa|boleh (minta|tanya|nggak|gak|ga|tidak)|bisa (tolong|minta(?! ke)|nggak|gak|ga|tidak)|(boleh|bisa) (saya|aku) (pinjam|minta|ambil|datang|pakai|lihat)|bisa (bantu|bantuin|antar|jemput|temani|ajari) (saya|aku|kami))',
-    board: '^ada (yang|yg) jual|ada (yang|yg) (bisa|dapat|punya|mau|ingin|tahu|tau|bersedia|sempat|lihat|melihat|kenal|pernah|minat|ngerti|mengerti|paham)(?! (saya|aku|kami|di\\S+))',
-    need: '^(bisa|boleh) (bantu|bantuin|pinjam)',
-    offer: 'ada (yang|yg) (butuh|perlu)',
+    asks: 'ada (yang|yg) bisa ((saya|aku|kami) )?(bantu|bantuin|membantu|dibantu|tolong|tolongin|menolong)|ada (nggak|gak|ga|tidak) (yang|yg)|siapa (yang|yg) (bisa|punya|bersedia|mau(?!.* (bisa|boleh|ambil|datang)( |$)))|((tapi|tetapi) )?(apa ada (yang|yg|orang)|apakah ada (yang|yg|orang|seseorang|tetangga|warga)|apakah (kamu|anda|kalian|bisa|boleh|masih)|(bisa|ada|boleh)kah)|(jam berapa|hari apa)(?= \\S)|^(apakah ada(?= \\S)|(apa|bisa|ada|mau|boleh|siapa|kapan|masih|sudah|perlu)kah|apa(?! (saja|aja|pun|adanya|boleh buat|lagi|yang|yg))|apa (yang|yg) ((kamu|anda|kalian) (butuh|butuhkan|perlu|perlukan|cari|punya|mau)|(bisa|harus|perlu) (saya|aku|kami|di\\S+)|rusak|terjadi|salah)|siapa (punya|bisa|nama\\S*|((yang|yg) )?(mau|butuh|perlu|ingin|jual|lihat)(?!.* (bisa|boleh|ambil|datang)( |$))|(yang|yg) (tahu|tau|lihat|kenal))|(kapan|di ?mana|ke ?mana|berapa)(?! (saja|aja|pun|lagi|hari))|bagaimana(?! pun)|gimana|kenapa|mengapa|boleh (minta|tanya|nggak|gak|ga|tidak)|bisa (tolong|minta(?! ke)|nggak|gak|ga|tidak)|(boleh|bisa) (saya|aku) (pinjam|minta|ambil|datang|pakai|lihat)|bisa (bantu|bantuin|antar|jemput|temani|ajari) (saya|aku|kami))',
+    board: '^ada (yang|yg) jual|ada (yang|yg) (bisa|dapat|punya|mau|ingin|tahu|tau|bersedia|sempat|lihat|melihat|kenal|pernah|minat|ngerti|mengerti|paham)(?! (saya|aku|kami|di(?!a( |$))\\S+))',
+    need: '^(bisa|boleh) (bantu|bantuin|pinjam)|ada (yang|yg) (menemukan|nemu|nemuin)\\S*',
+    offer: '(ada|siapa) (yang|yg) (butuh|perlu)(?!.* (bisa|boleh|ambil|datang|hubungi)( |$))',
     has: '((jam|hari|nomor|di|ke|dari|sampai|untuk|buat|sama|dengan) )?(apa|siapa|kapan|berapa|mana|kenapa|gimana)( ya| sih)?$|(bisa|mau|ada|punya|boleh|jadi|masih|perlu|butuh)( (?!(tapi|tetapi|atau|dia|mereka|lain) )\\S+){0,4} (gak|nggak|ngga|ga|enggak|engga)( ya)?$|^(\\S+ )?(bisa|mau|boleh|jadi|masih|perlu|butuh)( \\S+){0,2} tidak( ya)?$|(sudah|udah)( \\S+){1,5} belum$',
-    says: '(saya|aku|kami|\\S+ku)( (?!yang )\\S+){0,2} (rusak|mati|bocor|macet|mampet|robek|sobek|patah|pecah|retak|putus|hilang|jatuh|mogok|kempes|berisik|lambat|error|sakit|demam|(tidak|nggak|gak|ga) (menyala|nyala|jalan|dingin|panas|berputar|berfungsi))( (nih|banget|sekali|lagi|terus|total|parah|juga|kemarin))?(?=$| (ada yang|ada yg|siapa|apa|apakah|kapan|bisa|boleh|tolong|mohon|minta|saya|aku|kami) )',
-    unless: 'kenapa|mengapa|kalau|kalo|klo|jika|bila|apabila|andai(kan)?|seandainya|semoga|moga-moga|mudah-mudahan|mungkin|barangkali|berharap|harap|setiap|lupa|yakin|jelas|\\S*[tn]anya\\S*|memutuskan|(di)?pastikan|entah|\\S*bingung\\S*|usah|(saya|aku|gue|gua|dia|kita|kami|mereka) (tahu|tau)|pilih|atur|^(kemarin|tadi|dulu|semalam)$|^di (?!sini)\\S+( \\S+)?$|(tetangga|teman|saudara|keluarga|kakak|adik|anak) (saya|aku|kami|kita)$|(tidak|tak|nggak|ngga|gak|ga|enggak|engga|belum|sudah|udah|telah|masih|selalu|pasti|harus|pernah|juga|cuma|hanya|sampai|kecuali|memang|tahu|tau|yang|akan|sering|kadang|ternyata|jarang|untung|syukurlah|akhirnya|senang|penting|bukan|karena|karna|bahwa|supaya|agar|meski(pun)?|walau(pun)?|tapi|tetapi|untuk|buat|bagi|cek|lihat|barang)$',
+    says: `(saya|aku|kami|\\S+ku)( (?!yang )\\S+){0,2}? (rusak|mati|bocor|macet|mampet|robek|sobek|patah|pecah|retak|putus|hilang|habis|jatuh|mogok|kempes|berisik|lambat|error|sakit|demam|lapar|haus|kepanasan|kedinginan|kebanjiran|(tidak|nggak|gak|ga) (((mau|bisa) )?(menyala|nyala|hidup|jalan|dingin|panas|berputar|berfungsi)|bisa di\\S+))( (nih|banget|sekali|lagi|terus|total|parah|juga|kemarin))?(?=$| (ada yang|ada yg|siapa|apa|apakah|kapan|bisa|boleh|tolong|mohon|minta|saya|aku|kami|dia|beliau|${KIN}) )`,
+    ends: '^(apakah )?((ada|siapa) (yang|yg)|(bisa|boleh)(kah)?( (saya|aku|kami))? (pinjam|meminjam|minta|bantu|antar|jemput))( (?!(apa|siapa|kapan|berapa|mana|bagaimana|gimana|jam|yang|yg|tahu|tau) )\\S+){1,8}?(?= (saya|aku|kami) (mau|ingin|butuh|perlu) \\S)',
+    half: '(karena|karna|krn|gara-gara|sejak|semenjak|waktu|ketika|saat|pas|setelah|sesudah|sebelum|begitu|selama|sampai)( (?!(kemarin|tadi|semalam|dulu|lama|subuh|pagi|siang|sore|malam|hari|minggu|bulan|jam|ini|itu|sekarang) )\\S+){0,3}$',
+    unless: 'kenapa|mengapa|kalau|kalo|klo|jika|bila|apabila|andai(kan)?|seandainya|semoga|moga-moga|mudah-mudahan|mungkin|barangkali|berharap|harap|setiap|lupa|yakin|jelas|\\S*[tn]anya\\S*|memutuskan|\\S*[pm]astikan|entah|\\S*bingung\\S*|usah|(saya|aku|gue|gua|dia|kita|kami|mereka) (tahu|tau)|pilih|atur|^(kemarin|tadi|dulu|semalam)$|^di (?!sini)\\S+( \\S+)?$|(tetangga|teman|saudara|keluarga|kakak|adik|anak) (saya|aku|kami|kita)$|(tidak|tak|nggak|ngga|gak|ga|enggak|engga|belum|sudah|udah|telah|masih|selalu|pasti|harus|pernah|juga|cuma|hanya|sampai|kecuali|memang|tahu|tau|yang|akan|sering|kadang|ternyata|jarang|untung|syukurlah|akhirnya|senang|penting|bukan|karena|karna|bahwa|supaya|agar|meski(pun)?|walau(pun)?|tapi|tetapi|untuk|buat|bagi|\\S*cek|\\S*periksa|lihat|\\S*perhatikan|barang)$',
     never: 'silakan|silahkan|terserah\\S*|tergantung|kabari|kabarin|hubungi|(tidak|tak|nggak|ngga|gak|ga|gk|enggak|engga|belum|kurang) (tahu|tau|ngerti|mengerti|paham)|gatau|apa apa|siapa siapa|(di ?|ke ?)?mana mana',
-    one: '^(di sini|dari|pada|untuk|buat|besok|lusa|nanti|sekarang|hari|malam|pagi|siang|sore|jam|akhir|senin|selasa|rabu|kamis|jumat|sabtu|minggu)( \\S+){0,3}$|(dan|jadi|atau|terus|trus)$',
+    one: '^(di sini|dari|pada|untuk|buat|besok|lusa|nanti|sekarang|hari|malam|pagi|siang|sore|jam|akhir|senin|selasa|rabu|kamis|jumat|sabtu|minggu)( \\S+){0,3}$|^(bapak|ibu|pak|bu)([- ](dan )?(bapak|ibu|pak|bu|semua|sekalian))+$|(dan|jadi|atau|terus|trus)$',
   },
   tl: {
     asks: '(may|mayroon|meron)( \\S+)? (ba|bang)|(pwede|puwede|maaari)(ng)?( \\S+)? (ba|bang)|sino (po )?(ang|ba)|anong oras(?= \\S)|^(sino|kanino|kailan|saan|nasaan|paano|ano|anong|alin|bakit|magkano|ilan)(?! man)',
@@ -115,14 +120,19 @@ function finish(text, lang, kind) {
   const leave = find(words.never, text);
   const asked = leave ? null : sure(words.asks, kind !== 'reply' && words.board, words[kind]);
   const told = sure(words.says);
-  if (told && !(asked?.index < told.index)) {
+  if (told && !(asked?.index < told.index) && !find(words.half, text.slice(0, told.index))) {
     const end = told.index + told[0].length; // what comes after it is looked at by itself
     return `${statement(text.slice(0, end), lang)} ${capital(finish(text.slice(end).trim(), lang, kind), lang)}`.trim();
   }
   if (!asked) return !leave && sure(words.has) ? question(text, lang) : text;
+  const rest = text.slice(asked.index).trim();
+  const [whole] = find(words.ends, rest) ?? [];
+  if (whole && !find(words.unless, whole)) {
+    return `${finish(text.slice(0, text.length - rest.length + whole.length), lang, kind)} ${capital(finish(rest.slice(whole.length).trim(), lang, kind), lang)}`;
+  }
   const before = text.slice(0, asked.index).trimEnd();
   if (!/\S\s+\S/.test(before) || find(words.one, before)) return question(text, lang);
-  return `${statement(before, lang)} ${question(text.slice(asked.index).trim(), lang)}`;
+  return `${statement(before, lang)} ${question(rest, lang)}`;
 }
 
 /** The sentences before the last one, and the last one. */

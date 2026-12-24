@@ -50,17 +50,66 @@ test('many languages in a row do not wear it out', async () => {
 
 const english = async (text, kind = 'need') => (await translator.translate({ text, from: 'id', to: ['en'], kind })).en;
 
-test('Indonesian without punctuation means the same in English', async () => {
-  // Word for word what Chrome and a real phone made of two spoken sentences.
-  const question = await english('Ada yang bisa bantu memperbaiki mesin jahit saya yang rusak');
-  const two = await english('mesin jahit aku rusak Ada yang bisa bantu membetulkannya');
-  assert.match(question, /^can any(one|body) help (repair|fix) my broken sewing machine\?$/i);
-  assert.match(two, /^my sewing machine is broken\. can any(one|body) help (repair|fix) it\?$/i);
-  for (const text of [question, two]) assert.equal(brokenItem(text, 'id'), 'sewing_machine');
-
-  assert.match(await english('Saya butuh tangga untuk hari Sabtu'), /^I need a ladder for Saturday\.?$/i);
+test('what people really said on a phone means the same in English', async () => {
+  // Word for word what Chrome wrote down on a Redmi Note 12, and what the repair card makes of it.
+  for (const [heard, meant, item] of [
+    ['Ada yang bisa bantu memperbaiki mesin jahit saya yang rusak', 'Can anyone help repair my broken sewing machine?', 'sewing_machine'],
+    ['mesin jahit aku rusak Ada yang bisa bantu membetulkannya', 'My sewing machine is broken. Can anyone help fix it?', 'sewing_machine'],
+    ['mesin pemotong rumput saya rusak Apakah ada seseorang yang bisa meminjamkan mesin pemotong rumputnya kepada saya',
+      'My lawn mower is broken. Is there anyone who can lend me theirs?', ''], // the repair data has no lawn mowers
+    ['kipas angin saya mati Ada yang punya kipas cadangan malam ini', 'My fan is dead. Does anyone have a spare fan tonight?', 'fan'],
+    ['rice cooker Saya tidak menyala anak saya lapar ada yang bisa pinjamkan sebentar',
+      "My rice cooker won't turn on. My child is hungry. Can anyone lend one for a bit?", 'small_kitchen'],
+    ['Saya butuh tangga untuk hari Sabtu', 'I need a ladder for Saturday', ''],
+  ]) {
+    const got = await english(heard);
+    assert.equal(got, meant);
+    assert.equal(brokenItem(got, 'id'), item, got);
+  }
   assert.match(await english('tidak ada yang bisa bantu', 'reply'), /^no(body| one) can help\.?$/i); // the opposite stays the opposite
   assert.equal(brokenItem(await english('layar HP aku pecah'), 'id'), 'phone'); // was "HP screen I broke"
+});
+
+test('machines die and will not turn on, and only they get a repair card', async () => {
+  for (const [heard, meant, item] of [
+    ['kompor gas saya tidak nyala ada yang bisa cek', "My gas stove won't turn on. Can anyone check it?", 'washing_machine'],
+    ['kulkas saya mati dari tadi pagi ada yang bisa bantu', 'My refrigerator has been dead since this morning. Can anyone help?', 'washing_machine'],
+    ['laptop saya rusak ada yang bisa bantu', 'My laptop is broken. Can anyone help?', 'laptop'],
+    ['listrik di rumah saya mati ada yang punya senter', 'The electricity in my house is out. Does anyone have a flashlight?', ''],
+    ['kucing saya mati ada yang bisa bantu menguburkannya', 'My cat died. Can anyone help bury it?', ''],
+    ['boleh pinjam kipas sampai besok', 'Can I borrow a fan until tomorrow?', ''],
+    ['ada yang bisa pinjamkan setrika sampai besok', 'Can anyone lend an iron until tomorrow?', ''],
+  ]) {
+    const got = await english(heard);
+    assert.equal(got, meant);
+    assert.equal(brokenItem(got, 'id'), item, got);
+  }
+});
+
+test('nobody becomes a man, a woman or the owner by guessing', async () => {
+  for (const [kind, heard, meant] of [
+    ['need', 'tetangga saya sakit dia butuh obat', 'My neighbor is sick. They need medicine.'],
+    ['need', 'suami saya sakit dia butuh obat', 'My husband is sick. He needs medicine.'],
+    ['need', 'istri saya sakit dia butuh obat', 'My wife is sick. She needs medicine.'],
+    ['need', 'sepeda anak saya rusak Apakah ada yang bisa membetulkan sepedanya', "My child's bike is broken. Can anyone fix their bike?"],
+    ['need', 'setrika saya rusak Ada yang bisa pinjamkan setrikanya', 'My iron is broken. Can anyone lend theirs?'],
+    ['need', 'ada anak kecil hilang dia pakai baju merah', 'There is a child missing. They wear red clothes.'], // one child, not several
+    ['need', 'ada orang jatuh di depan rumah saya dia butuh bantuan', 'Someone fell in front of my house. They need help.'],
+    ['need', 'tolong bu dia jatuh', 'Help, they fell.'], // "bu" is who hears it, not who fell
+    ['reply', 'kamu boleh pinjam punya saya', 'You can borrow mine'],
+    ['reply', 'terima kasih bu', 'Thank you'],
+  ]) assert.equal(await english(heard, kind), meant);
+  // "They" is one person here, and has to stay one in languages where the word tells.
+  const { es } = await translator.translate({ text: 'tetangga saya sakit dia butuh obat', from: 'id', to: ['es', 'en'], kind: 'need' });
+  assert.match(es, /necesita\b/);
+});
+
+test('a time stays that time', async () => {
+  for (const [heard, time] of [ // "5" alone used to become "5 a.m." or "5 hours"
+    ['saya bisa datang besok jam 5', /at 5 o'clock/], ['saya bisa datang jam lima sore', /at 5 in the afternoon/], ['jam setengah tujuh malam', /at 6:30 in the evening/i],
+    ['jam 11 siang', /11 in the morning/], ['jam dua malam', /2 at night/], ['saya di rumah dari jam 5 sampai jam 7 malam', /5 o'clock until 7 in the evening/],
+    ['saya datang jam 17.30', /17:30/], ['saya tunggu dua jam', /two hours/],
+  ]) assert.match(await english(heard, 'reply'), time);
 });
 
 test('what is broken now is not told as something from the past', async () => {

@@ -51,6 +51,9 @@ test('recognises what is broken, and stays quiet otherwise', () => {
     'My speakers are broken': 'hifi',
     'My shaver does not turn on': 'shaver',
     'My necklace broke': 'jewellery',
+    "My rice cooker won't turn on. Can anyone lend one for a bit?": 'small_kitchen',
+    'I have a sewing machine. It is broken.': 'sewing_machine',
+    'Does anyone have time to fix my fan?': 'fan',
     'My waffle iron is broken': 'small_kitchen',
     'My iron is broken': 'iron',
     'The TVs are broken': 'tv',
@@ -59,7 +62,7 @@ test('recognises what is broken, and stays quiet otherwise', () => {
   assert.equal(brokenItem("My boiler's broken.", 'ar'), 'kettle', 'one word for both in Arabic');
   assert.equal(brokenItem("My boiler's broken.", 'en'), '');
   for (const text of [
-    'Can I borrow a drill to fix my shelf?', 'Can you watch my dog? The leash is broken.',
+    'Can I borrow a drill to fix my shelf?', "My mother's heater is dead. Does anyone have a fan?", 'Can you watch my dog? The leash is broken.',
     'I need a ladder for Saturday.', 'Can I borrow a kettle?', 'I have soup for four people tonight.', 'Someone to watch my dog',
     'Call my phone when you arrive', 'My arm is broken and I need a lift', '', undefined,
   ]) assert.equal(brokenItem(text), '', String(text));
@@ -102,6 +105,12 @@ test('puts back the question marks and full stops that speech leaves out', () =>
     // What Chrome and a real phone wrote down when someone said this.
     ['id', 'Ada yang bisa bantu memperbaiki mesin jahit saya yang rusak', 'Ada yang bisa bantu memperbaiki mesin jahit saya yang rusak?'],
     ['id', 'mesin jahit aku rusak Ada yang bisa bantu membetulkannya', 'Mesin jahit aku rusak. Ada yang bisa bantu membetulkannya?'],
+    ['id', 'mesin pemotong rumput saya rusak Apakah ada seseorang yang bisa meminjamkan mesin pemotong rumputnya kepada saya',
+      'Mesin pemotong rumput saya rusak. Apakah ada seseorang yang bisa meminjamkan mesin pemotong rumputnya kepada saya?'],
+    ['id', 'kipas angin saya mati Ada yang punya kipas cadangan malam ini', 'Kipas angin saya mati. Ada yang punya kipas cadangan malam ini?'],
+    ['id', 'rice cooker Saya tidak menyala anak saya lapar ada yang bisa pinjamkan sebentar', 'Rice cooker Saya tidak menyala. Anak saya lapar. Ada yang bisa pinjamkan sebentar?'],
+    ['id', 'ada yang bisa bantu saya butuh tangga', 'Ada yang bisa bantu? Saya butuh tangga'],
+    ['id', 'karena kipas saya mati saya tidak bisa tidur ada yang bisa bantu', 'Karena kipas saya mati saya tidak bisa tidur. Ada yang bisa bantu?'],
     ['id', 'apakah ada yang bisa bantu saya pindahan', 'Apakah ada yang bisa bantu saya pindahan?'],
     ['id', 'bisa bantu saya angkat lemari', 'Bisa bantu saya angkat lemari?'],
     ['id', 'bisa tolong jaga anak saya sebentar', 'Bisa tolong jaga anak saya sebentar?'],
@@ -139,7 +148,8 @@ test('leaves statements and anything unclear exactly as they were', () => {
     ['id', 'Saya butuh tangga untuk hari Sabtu', 'saya bisa bantu besok', 'dia bisa bantu memperbaiki mesin jahit', 'saya cari orang yang bisa bantu pindahan',
       'tidak ada yang bisa bantu', 'sampai sekarang belum ada yang bisa bantu', 'kalau ada yang bisa bantu kabari saya', 'semoga ada yang bisa bantu',
       'saya tidak tahu siapa yang bisa', 'nanti saya cek apakah masih ada', 'siapa yang mau silakan ambil', 'siapa cepat dia dapat', 'kapan saja boleh',
-      'tetangga saya ada yang bisa memperbaiki', 'mesin jahit saya yang rusak', 'kalau mesin jahit saya rusak', 'mungkin besok'],
+      'tetangga saya ada yang bisa memperbaiki', 'mesin jahit saya yang rusak', 'kalau mesin jahit saya rusak', 'mungkin besok',
+      'sejak kipas saya mati saya tidak bisa tidur', 'saya tidak memperhatikan apakah ada tangga di sana'],
     ['en', 'I need a ladder for Saturday', 'I can help tomorrow', 'help is on the way', 'nobody can help until Friday', 'as soon as I can I will come',
       'if anyone has a ladder I would like to borrow it', "there isn't anyone free on Sunday", 'I do not know what time works', 'have a ladder you can borrow', 'maybe tomorrow'],
     ['es', 'necesito una escalera para el sábado', 'si alguien puede ayudarme se lo agradezco', 'alguien me ayudó ayer', 'tienes razón', 'mañana me puedes llamar'],

@@ -37,16 +37,21 @@ const ITEMS = Object.entries({
   furniture: 'chair|table|furniture|stool|drawer|wardrobe|shelf',
 }).map(([item, words]) => [item, new RegExp(`\\b(${words})s?\\b`)]);
 
-const BROKEN = /\b(broke|broken|breaks?|fix|fixed|fixing|repair\w*|mend\w*|(is|are) ?n[o']t working|(does|do) ?n[o']t (work|turn|start|charge|open)|(stopped|no longer) work\w*|won'?t (turn|switch|start|charge|open|work|boot)|gone bad|damaged|died|dead|faulty|torn|cracked|ruined|failed|out of order|crashed)\b/;
-const BORROWING = /\b(borrow|lend|loan)/; // "Can I borrow a drill to fix my shelf?" is not about a broken drill
+const BROKEN = /\b(broke|broken|breaks?|fix|fixed|fixing|repair\w*|mend\w*|(is|are) ?n[o']t working|(does|do|did) ?n[o']t (work|turn|start|charge|open)|ha(s|ve)n't turned on|(stopped|no longer) work\w*|(won'?t|wouldn't) (turn|switch|start|charge|open|work|boot)|gone bad|damaged|died|dead|faulty|torn|cracked|ruined|failed|out of order|crashed)\b/;
+// Asks for another one: "Can I borrow a drill to fix my shelf?" is not about a broken drill.
+const BORROWING = /\b(borrow|lend|loan)|\bany(one|body) (have|has|got)\b(?! (any |some |the )?(time|experience)\b)/;
 
 /** @param from the language it was written in */
 export function brokenItem(english, from) {
   let text = String(english ?? '').toLowerCase().replace(/’/g, "'");
-  if (!BROKEN.test(text) || BORROWING.test(text)) return '';
   // Arabic has one word for kettle and boiler. At home it nearly always means the kettle.
   if (from === 'ar') text = text.replace(/\bboiler/g, 'kettle');
-  return ITEMS.find(([, pattern]) => pattern.test(text))?.[0] ?? '';
+  // One by one: in "My rice cooker won't turn on. Can anyone lend one?" only the second is about borrowing.
+  const sentences = (text.match(/[^.!?]+/g) ?? []).filter((sentence) => !BORROWING.test(sentence));
+  const broken = sentences.filter((sentence) => BROKEN.test(sentence));
+  if (!broken.length) return '';
+  const itemIn = (some) => ITEMS.find(([, pattern]) => some.some((sentence) => pattern.test(sentence)))?.[0];
+  return itemIn(broken) ?? itemIn(sentences) ?? ''; // "I have a sewing machine. It is broken."
 }
 
 export const ITEM_KEYS = ITEMS.map(([key]) => key);

@@ -1,4 +1,4 @@
-import { expect, test } from '../helpers/app.mjs';
+import { expect, shown, test } from '../helpers/app.mjs';
 
 // A computer in a test has no microphone or speaker, so these stand in for the
 // browser's own speech features and write down what the app asked of them.
@@ -51,6 +51,30 @@ test('an Indonesian question heard without punctuation is read as a question', a
   await expect(post).toContainText(/My sewing machine is broken\. Can any(one|body) help (fix|repair) it\?/i);
   await post.getByRole('button', { name: 'I can help' }).click();
   await expect(ben.page.getByTestId('repair')).toContainText('Sewing machine');
+});
+
+test('a dead fan and a rice cooker reach the neighbour as what they are, with a repair card', async ({ phone, host }) => {
+  const sari = await phone({ name: 'Sari', lang: 'id', setup: fakeSpeech });
+  for (const [turn, heard, written, meant, item] of [ // both word for word from a real phone
+    [0, 'kipas angin saya mati Ada yang punya kipas cadangan malam ini', 'Kipas angin saya mati. Ada yang punya kipas cadangan malam ini?',
+      'My fan is dead. Does anyone have a spare fan tonight?', 'Fan'],
+    [1, 'rice cooker Saya tidak menyala anak saya lapar ada yang bisa pinjamkan sebentar', 'Rice cooker Saya tidak menyala. Anak saya lapar. Ada yang bisa pinjamkan sebentar?',
+      "My rice cooker won't turn on. My child is hungry. Can anyone lend one for a bit?", 'Small kitchen appliance'],
+  ]) {
+    await shown(sari.page.getByRole('button', { name: 'Saya butuh bantuan' })).click();
+    await shown(sari.page.getByRole('button', { name: 'Bicara' })).click();
+    await sari.page.evaluate(([index, words]) => window.heard[index].words(words, true), [turn, heard]);
+    await expect(shown(sari.page.getByRole('textbox'))).toHaveValue(written);
+    await shown(sari.page.getByRole('button', { name: 'Pasang di papan' })).click();
+    await expect.poll(async () => (await host.pb.collection('posts').getFullList({ sort: '-created' }))[0]?.body).toBe(written);
+
+    const ben = await phone({ name: 'Ben' });
+    await ben.page.getByTestId('post').getByText(meant).click();
+    await expect(shown(ben.page.getByRole('heading', { name: meant }))).toBeVisible();
+    await expect(ben.page.getByTestId('repair')).toContainText(item);
+    await shown(ben.page.getByRole('button', { name: /^Show original/ })).click(); // what was really said stays one tap away
+    await expect(shown(ben.page.getByRole('heading', { name: written }))).toBeVisible();
+  }
 });
 
 test('when the app cannot tell, whoever spoke says that it is a question', async ({ phone }) => {
