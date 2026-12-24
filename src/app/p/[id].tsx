@@ -7,8 +7,8 @@ import { Hand, Icon } from '@/components/Icon';
 import { Input } from '@/components/Input';
 import { ListenButton } from '@/components/ListenButton';
 import { Logo } from '@/components/Logo';
+import { Match } from '@/components/Match';
 import { BackButton, goBack, Page } from '@/components/Page';
-import { other } from '@/components/PostCard';
 import { QuestionButton } from '@/components/QuestionButton';
 import { ReplyBubble } from '@/components/ReplyBubble';
 import { Txt } from '@/components/Txt';
@@ -21,11 +21,12 @@ import { act, addReply, deletePost } from '@/lib/sync';
 import type { Delivery, Post } from '@/lib/types';
 import { useDraft } from '@/lib/useDraft';
 import { useHelperLine } from '@/lib/useHelperLine';
+import { useMatches } from '@/lib/useMatches';
 import { useMessage } from '@/lib/useMessage';
 import { useName } from '@/lib/useName';
 import { useT } from '@/lib/useT';
 import { PostExtra } from '@/packs';
-import { color, on } from '@/theme';
+import { color, on, other } from '@/theme';
 
 export default function PostPage() {
   const t = useT();
@@ -55,6 +56,7 @@ function Conversation({ post, me }: { post: Post & Delivery; me: string }) {
   const replies = useMemo(() => postReplies(allReplies, outbox, post.id), [allReplies, outbox, post.id]);
   const message = useMessage(post);
   const helperLine = useHelperLine(post);
+  const matches = useMatches(post);
   const draft = useDraft('reply');
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
 
@@ -84,6 +86,12 @@ function Conversation({ post, me }: { post: Post & Delivery; me: string }) {
     deletePost(post.id);
   }
 
+  const extras = !done && (
+    <>
+      <PostExtra post={post} />
+      {matches.slice(0, 3).map((match) => <Match key={match.id} post={match} button style={{ margin: 12, marginBottom: 0, borderRadius: 28 }} />)}
+    </>
+  );
   return (
     <Page fill={color[look]}>
       <ScrollView ref={scroll} style={{ backgroundColor: color.ground }} contentContainerStyle={{ paddingBottom: 20 }} keyboardShouldPersistTaps="handled">
@@ -150,11 +158,11 @@ function Conversation({ post, me }: { post: Post & Delivery; me: string }) {
         )}
 
         {/* Once people are talking, the conversation comes first. */}
-        {!done && !replies.length && <PostExtra post={post} />}
+        {!replies.length && extras}
         <View style={{ padding: 12, gap: 10 }}>
           {replies.map((reply) => <ReplyBubble key={reply.id} reply={reply} mine={reply.author === me} />)}
         </View>
-        {!done && replies.length > 0 && <PostExtra post={post} />}
+        {replies.length > 0 && extras}
         {mine && <View style={{ alignItems: 'center' }}><Quiet label={t('delete')} onPress={() => void remove()} /></View>}
       </ScrollView>
 

@@ -18,6 +18,8 @@
   "iNeedHelp": "I need help",
   "iCanHelp": "I can help",
   "yesPlease": "Yes, please",
+  "offersThis": "{name} offers this",
+  "needsThis": "{name} needs this",
   "doneCount": "Done together: {n}",
   "emptyTitle": "Nothing here yet",
   "emptyBody": "Ask for something small, or offer something. Then invite a neighbour.",

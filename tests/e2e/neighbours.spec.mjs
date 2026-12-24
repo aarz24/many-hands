@@ -47,6 +47,33 @@ test('an offer is answered with yes, not with help', async ({ phone, host }) => 
   await expect(shown(page.getByText('You said yes'))).toBeVisible();
 });
 
+test('a need and an offer for the same thing find each other, whatever the language', async ({ phone, host }) => {
+  const sari = (await phone({ name: 'Sari', lang: 'id' })).page;
+  const ben = (await phone({ name: 'Ben' })).page;
+  await host.post('need', 'Does anyone have a spare fan?'); // someone else's need is not Sari's business
+  await ben.getByRole('button', { name: 'I can help', exact: true }).last().click();
+  await ben.getByRole('textbox').fill('I have a spare fan.');
+  await ben.getByRole('button', { name: 'Put it on the board' }).click();
+  await expect(ben.getByTestId('match')).toContainText(/Hana.? needs this/);
+
+  await sari.getByRole('button', { name: 'Saya butuh bantuan' }).click();
+  await sari.getByRole('textbox').fill('Kipas angin saya mati. Ada yang punya kipas cadangan malam ini?');
+  await sari.getByRole('button', { name: 'Pasang di papan' }).click();
+  const match = shown(sari.getByTestId('match'));
+  await expect(match).toHaveCount(1);
+  await expect(match).toContainText(/Ben.? menawarkan ini/);
+  await expect(match).toContainText('Saya punya kipas angin cadangan.');
+  await expect(ben.getByTestId('match')).toContainText(/Sari.? needs this/); // the newest one
+
+  // On her own post it comes with the button, under how often fans get fixed.
+  await sari.getByRole('link', { name: /Kipas angin saya mati/ }).click();
+  await expect(sari.getByTestId('repair')).toContainText('Kipas angin');
+  await match.getByRole('button', { name: 'Ya, saya mau' }).click();
+  await expect(shown(sari.getByText('Kamu bilang mau'))).toBeVisible();
+  await expect(ben.getByText(/Sari.? said yes/)).toBeVisible();
+  await expect(ben.getByTestId('match')).toHaveCount(0); // spoken for
+});
+
 test('two people tap help at once and only one gets it', async ({ phone, host }) => {
   const pages = [(await phone({ name: 'First' })).page, (await phone({ name: 'Second' })).page];
   await host.post('need', 'Can someone carry a box upstairs?');

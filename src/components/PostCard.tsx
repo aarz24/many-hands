@@ -5,16 +5,16 @@ import { useStore } from '@/lib/store';
 import { act, discard, retry } from '@/lib/sync';
 import type { Delivery, Post } from '@/lib/types';
 import { useHelperLine } from '@/lib/useHelperLine';
+import { useMatches } from '@/lib/useMatches';
 import { useMessage } from '@/lib/useMessage';
 import { useName } from '@/lib/useName';
 import { useT } from '@/lib/useT';
-import { color, on } from '@/theme';
+import { color, on, other } from '@/theme';
 import { Button, Quiet } from './Button';
 import { Hand, Icon } from './Icon';
 import { ListenButton } from './ListenButton';
+import { Match } from './Match';
 import { Txt } from './Txt';
-
-export const other = { need: 'offer', offer: 'need' } as const;
 
 export function PostCard({ post }: { post: Post & Delivery }) {
   const t = useT();
@@ -24,6 +24,7 @@ export function PostCard({ post }: { post: Post & Delivery }) {
   const answers = useMemo(() => Object.values(allReplies).filter((reply) => reply.post === post.id).length, [allReplies, post.id]);
   const { text, lang, translating } = useMessage(post);
   const helperLine = useHelperLine(post);
+  const [match] = useMatches(post);
 
   const done = post.status === 'done';
   const look = done ? 'together' : post.kind;
@@ -79,6 +80,7 @@ export function PostCard({ post }: { post: Post & Delivery }) {
           {answers > 0 && <><Icon name="chat" size={20} tone={color.ink} /><Txt size={16} weight="bold">{answers}</Txt></>}
         </Pressable>
       )}
+      {match && <Match post={match} />}
     </View>
   );
 }

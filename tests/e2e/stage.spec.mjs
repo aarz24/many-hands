@@ -31,6 +31,11 @@ test('one person can present with two phones on one screen', async ({ page, serv
 
   await page.getByRole('button', { name: 'Add example posts' }).click();
   await expect(ben.getByTestId('post')).toHaveCount(4);
+  await page.getByLabel("Ben's language").selectOption('en');
+  await ben.getByRole('button', { name: 'I can help', exact: true }).last().click();
+  await ben.getByRole('textbox').fill('I have a ladder you can borrow.');
+  await ben.getByRole('button', { name: 'Put it on the board' }).click();
+  await expect(ben.getByTestId('match')).toContainText(/Ana.? needs this.*ladder for Saturday/); // asked for in Spanish
   await page.getByRole('button', { name: 'New group' }).click();
   await expect(sari.getByText('Belum ada apa-apa')).toBeVisible();
 });

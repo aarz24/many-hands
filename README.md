@@ -20,6 +20,8 @@ Things get thrown away because people don't know that someone two doors down cou
 
 When someone writes that a thing is broken, the app shows how often volunteers manage to fix one, and what usually stops them. The numbers come from more than 480,000 real repairs at community events. That is Sustainable Development Goal 12, target 12.5: less waste, through prevention, repair and reuse.
 
+If it can't be fixed, or you only need it for a day, a neighbour may have one. When someone's offer goes with your post, it appears right there, whatever language each of you wrote in. Nobody has to buy a ladder for one Saturday.
+
 ## Run it
 
 You need [Node.js](https://nodejs.org) 22.18 or newer and about 2 GB of free memory.
@@ -70,6 +72,7 @@ It notices what changed and builds the app again by itself.
 | As Ben, tap **I can help** on the yellow post. | Ben can help. And look: volunteers get about 7 in 10 sewing machines working again. This one is worth fixing. |
 | As Ben, reply: *"I can fix it tomorrow after work."* | Sari reads that in Indonesian. |
 | As Sari, open the post, then tap **Sudah selesai**. | Done together. No money changed hands. |
+| As Ben, tap **I can help** at the bottom: *"I have a ladder you can borrow."* Then **Put it on the board**. | Ben offers a ladder, and sees at once that Ana needs one on Saturday. Ana asked in Spanish. That is one ladder nobody has to buy. |
 | Press **Cut signal** above Sari's phone, post *"Saya butuh tumpangan ke puskesmas hari Jumat."*, then press **Reconnect**. | Lost your signal in the stairwell? It waits, then sends itself once. |
 | Change Ben's language in the menu above the phone. | Nine languages, including ones that read from right to left. |
 | Ask the audience to scan the code. | Join in your own language. |
@@ -133,7 +136,6 @@ The repair feature is a *pack*: one folder that can be swapped without touching 
 
 - **Food:** what is about to go off, and who is cooking tonight
 - **Heat or storms:** who has been checked on today
-- **Tools:** what is already in the building before anyone buys one
 - **Letters:** someone who understands an official letter sits down with someone who doesn't
 
 To add a language, add a line to `src/i18n/languages.json`, translate `src/i18n/en.json` into a new file and list it in `src/i18n/index.ts`, add the repair words to `src/packs/repair/words.json`, and add the words its questions are made of to `src/lib/punctuate.mjs`. `npm run typecheck` and `npm test` tell you if anything is missing.
@@ -152,6 +154,7 @@ phone or browser ── posts, replies ──▶ PocketBase (one file, stores ev
 - Phones write speech down without question marks, and the free translator then takes "can anyone help" for "someone can help". `src/lib/punctuate.mjs` puts the marks back. When it isn't sure, it leaves the sentence alone and shows whoever spoke a button: "Is this a question?"
 - The free Indonesian model learned written Indonesian, not the way neighbours talk: "kipas saya mati" (my fan is dead) became "my fan is off", and every child a son. `server/translator/indonesian.mjs` gives it words it knows and corrects what it always gets wrong. Found another one? Add a line there and a test in `tests/translator.test.mjs`. The post itself keeps the words that were said, one tap away for everyone.
 - English has traps of its own, and every translation passes through it: "my fan died" became "my admirers passed away". `server/translator/household.mjs` swaps such words for clearer ones before the English goes on to the next language. Nobody sees that wording.
+- A need and an offer find each other on the phone itself, so nothing extra is sent or stored. `src/lib/match.ts` compares the English versions, whatever the two were written in. It knows common things by several names, and takes any other thing by its own name. It can miss one or be wrong, so it only shows you what the neighbour wrote, never that it fits.
 - With no signal, the app opens and works from what it last saw. Anything you do waits, and is sent exactly once.
 - The app is Expo and React Native, so the same code makes the website, the iPhone app and the Android app. So far only the website has been tried by hand. The other two compile, but still need a run on real phones.
 

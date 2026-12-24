@@ -18,6 +18,8 @@
   "iNeedHelp": "Yardım lazım",
   "iCanHelp": "Yardım edebilirim",
   "yesPlease": "Evet, lütfen",
+  "offersThis": "{name} bunu teklif ediyor",
+  "needsThis": "{name} bunu arıyor",
   "doneCount": "Birlikte yapılan: {n}",
   "emptyTitle": "Burada henüz bir şey yok",
   "emptyBody": "Küçük bir şey isteyin ya da bir şey önerin. Sonra bir komşunuzu davet edin.",

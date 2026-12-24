@@ -18,6 +18,8 @@
   "iNeedHelp": "Preciso de ajuda",
   "iCanHelp": "Posso ajudar",
   "yesPlease": "Sim, por favor",
+  "offersThis": "{name} oferece isto",
+  "needsThis": "{name} precisa disto",
   "doneCount": "Feito em conjunto: {n}",
   "emptyTitle": "Ainda não há nada aqui",
   "emptyBody": "Peça algo pequeno ou ofereça algo. Depois convide alguém da vizinhança.",

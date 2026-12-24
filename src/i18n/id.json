@@ -18,6 +18,8 @@
   "iNeedHelp": "Saya butuh bantuan",
   "iCanHelp": "Saya bisa bantu",
   "yesPlease": "Ya, saya mau",
+  "offersThis": "{name} menawarkan ini",
+  "needsThis": "{name} butuh ini",
   "doneCount": "Selesai bersama: {n}",
   "emptyTitle": "Belum ada apa-apa",
   "emptyBody": "Minta hal kecil, atau tawarkan sesuatu. Lalu ajak tetangga.",

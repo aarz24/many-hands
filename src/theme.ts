@@ -24,6 +24,9 @@ export const color = {
 /** Readable text colour on each of the three. */
 export const on = { need: color.ink, offer: color.paper, together: color.ink };
 
+/** An answer has the colour of the other side: a blue button on a yellow post. */
+export const other = { need: 'offer', offer: 'need' } as const;
+
 export type Weight = 'regular' | 'bold' | 'heavy';
 
 // Rubik covers Latin and Arabic. Hindi gets its own typeface.

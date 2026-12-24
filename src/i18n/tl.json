@@ -18,6 +18,8 @@
   "iNeedHelp": "Kailangan ko ng tulong",
   "iCanHelp": "Makakatulong ako",
   "yesPlease": "Oo, gusto ko",
+  "offersThis": "Alok ito ni {name}",
+  "needsThis": "Kailangan ito ni {name}",
   "doneCount": "Sama-samang natapos: {n}",
   "emptyTitle": "Wala pang laman dito",
   "emptyBody": "Humingi ng maliit na bagay, o mag-alok. Pagkatapos, mag-imbita ng kapitbahay.",

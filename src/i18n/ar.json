@@ -18,6 +18,8 @@
   "iNeedHelp": "أحتاج مساعدة",
   "iCanHelp": "أستطيع المساعدة",
   "yesPlease": "نعم، من فضلك",
+  "offersThis": "عرض من {name}",
+  "needsThis": "طلب من {name}",
   "doneCount": "أنجزناه معًا: {n}",
   "emptyTitle": "لا شيء هنا بعد",
   "emptyBody": "اطلب شيئًا صغيرًا أو اعرض شيئًا، ثم ادعُ أحد الجيران.",

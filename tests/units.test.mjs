@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { count, rows } from '../scripts/import-repair-data.mjs';
 import { clearer } from '../server/translator/household.mjs';
 import { boardPosts, parseInvite, postReplies, showCode } from '../src/lib/board.ts';
+import { matches } from '../src/lib/match.ts';
 import { asQuestion, punctuate } from '../src/lib/punctuate.mjs';
 import { brokenItem, ITEM_KEYS } from '../src/packs/repair/detect.mjs';
 
@@ -67,6 +68,68 @@ test('recognises what is broken, and stays quiet otherwise', () => {
     'I need a ladder for Saturday.', 'Can I borrow a kettle?', 'I have soup for four people tonight.', 'Someone to watch my dog',
     'Call my phone when you arrive', 'My arm is broken and I need a lift', '', undefined,
   ]) assert.equal(brokenItem(text), '', String(text));
+});
+
+const say = (id, kind, body, extra = {}) => ({ id, author: id, kind, lang: 'en', body, translations: null, status: 'open', helper: '', item: '', ...extra });
+
+test('a need and an offer for the same thing find each other', () => {
+  for (const [need, offer] of [
+    ['My fan is dead. Does anyone have a spare fan tonight?', 'I have a ventilator nobody is using.'], // what some languages turn a fan into
+    ['I need a ladder for Saturday.', 'My ladder can be borrowed.'],
+    ['Does anyone have an English key?', 'Toolbox here with a wrench, saw and pliers.'],
+    ['Can I borrow a saw?', 'Toolbox here with a wrench, saw and pliers.'],
+    ['Does anybody have a trumpet?', 'There is a trumpet in my attic if anyone wants it.'],
+    ['My trumpet is broken and we have a concert tomorrow.', 'I have two old trumpets to give away.'],
+    ['I need 20 chairs for Saturday.', 'Folding tables and chairs can be borrowed.'],
+    ['Does anyone have a box?', 'I have boxes.'],
+    ['Does anyone have some toys?', 'I have a box of toys to give away.'],
+    ['Can someone watch my kids on Wednesday?', 'I can look after children on Wednesday afternoons.'],
+    ['Can anyone take my mother to the hospital tomorrow?', 'I can drive people on Fridays.'],
+    ["My rice cooker won't turn on. My child is hungry.", 'I have soup for four people tonight.'],
+    ['Can someone carry a box upstairs?', 'I can help people move furniture.'],
+    ['I want to learn guitar.', 'I can teach guitar.'],
+  ]) {
+    const board = [say('sari', 'need', need), say('ben', 'offer', offer)];
+    assert.deepEqual(matches(board[0], board).map(({ id }) => id), ['ben'], `${need} / ${offer}`);
+    assert.deepEqual(matches(board[1], board).map(({ id }) => id), ['sari'], `${offer} / ${need}`);
+  }
+});
+
+test('things that only look alike are left alone', () => {
+  for (const [need, offer] of [
+    ['My mother needs a wheelchair.', 'I have two folding chairs.'],
+    ['My sewing machine is broken.', 'You can use my washing machine.'],
+    ['Does anyone have a rice cooker?', 'I have rice to share.'],
+    ['Can I borrow a bike pump?', 'I can fix bikes.'],
+    ['I need help on Saturday.', 'I can help on Saturday.'],
+    ['Does anyone have time tonight?', 'I have time tonight.'],
+    ['Hello neighbours! My child is ill.', 'Hello neighbours! My child likes to sing.'],
+    ['Assalamualaikum, can anyone help?', 'Assalamualaikum, I can cut hair.'],
+    ['Can I borrow a hard drive?', 'I can drive you home.'],
+    ['Can someone watch my kids after lunch?', 'I have lunch for two.'],
+    ['', 'I have a ladder.'], ['I need a ladder.', ''],
+  ]) assert.deepEqual(matches(say('sari', 'need', need), [say('ben', 'offer', offer)]), [], `${need} / ${offer}`);
+});
+
+test('something broken finds whoever can fix things', () => {
+  const kettle = say('sari', 'need', 'My kettle is broken.', { item: 'kettle' });
+  const jacket = say('sari', 'need', 'The zip on my jacket is torn.', { item: 'clothing' });
+  const ids = (post, ...offers) => matches(post, offers.map((text, index) => say(String(index), 'offer', text))).map(({ id }) => id);
+  assert.deepEqual(ids(kettle, 'I can fix small appliances.', 'I like repairing things.', 'I can cut hair.'), ['0', '1']);
+  assert.deepEqual(ids(jacket, 'I can fix small appliances.', 'I like repairing things.', 'I can cut hair.'), ['1']);
+  assert.deepEqual(ids(say('sari', 'need', 'Can I borrow a kettle?'), 'I can fix small appliances.'), [], 'nothing is broken');
+});
+
+test('a match works across languages, and only while both are still open', () => {
+  const need = say('sari', 'need', 'Kipas angin saya mati.', { lang: 'id', translations: { en: 'My fan is dead.' } });
+  const offer = (id, extra) => say(id, 'offer', 'Tengo un ventilador.', { lang: 'es', translations: { en: 'I have a fan.' }, ...extra });
+  const board = [
+    offer('new'), offer('taken', { status: 'helping', helper: 'x' }), offer('finished', { status: 'done' }), offer('mine', { author: 'sari' }),
+    offer('waiting', { translations: null }), offer('failed', { translations: { en: '' } }), offer('old'), say('ana', 'need', 'I need a fan.'),
+  ];
+  assert.deepEqual(matches(need, board).map(({ id }) => id), ['new', 'old'], 'in the order of the board');
+  assert.deepEqual(matches({ ...need, status: 'helping' }, board), []);
+  assert.deepEqual(matches({ ...need, translations: null }, board), [], 'not translated yet');
 });
 
 test('English words with two meanings are made clear, and all others are left alone', () => {
