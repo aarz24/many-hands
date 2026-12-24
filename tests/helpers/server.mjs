@@ -24,7 +24,7 @@ export async function startServer(env = {}) {
   if (!existsSync(join(dataDir, 'models'))) symlinkSync(join(root, 'data/models'), join(dataDir, 'models'), 'junction');
 
   const child = spawn(process.execPath, [join(root, 'server/start.mjs')], {
-    env: { ...process.env, ANTHROPIC_API_KEY: '', ...env, PORT: String(port), DATA_DIR: dataDir },
+    env: { ...process.env, ANTHROPIC_API_KEY: '', KEEP_BUILD: '1', ...env, PORT: String(port), DATA_DIR: dataDir }, // several start at once, so none may rebuild the app
   });
   let log = '';
   await new Promise((resolve, reject) => {

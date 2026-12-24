@@ -4,6 +4,7 @@ import { Readable } from 'node:stream';
 import { test } from 'node:test';
 import { count, rows } from '../scripts/import-repair-data.mjs';
 import { boardPosts, parseInvite, postReplies, showCode } from '../src/lib/board.ts';
+import { markQuestions, punctuate } from '../src/lib/punctuate.mjs';
 import { brokenItem, ITEM_KEYS } from '../src/packs/repair/detect.mjs';
 
 const read = (path) => JSON.parse(readFileSync(new URL(`../src/${path}`, import.meta.url)));
@@ -92,6 +93,58 @@ test('the board shows what the server says plus what this phone has not sent yet
 
   const replies = postReplies({ r: { id: 'r', post: 'a', created: '2' }, s: { id: 's', post: 'b', created: '1' } }, [{ id: 'q', type: 'replies', record: { id: 'q', post: 'a', created: '3' } }], 'a');
   assert.deepEqual(replies.map(({ id, delivery }) => [id, delivery]), [['r', undefined], ['q', 'waiting']]);
+});
+
+test('puts back the question marks and full stops that speech leaves out', () => {
+  for (const [lang, heard, written] of [
+    ['id', 'ada yang bisa bantu memperbaiki mesin jahit saya', 'Ada yang bisa bantu memperbaiki mesin jahit saya?'],
+    ['id', 'mesin cuci saya tidak menyala ada yang bisa bantu', 'Mesin cuci saya tidak menyala. Ada yang bisa bantu?'],
+    ['id', 'saya punya tangga tapi apakah kamu bisa ambil sendiri', 'Saya punya tangga. Tapi apakah kamu bisa ambil sendiri?'],
+    ['id', 'kamu bisa datang jam berapa', 'Kamu bisa datang jam berapa?'],
+    ['id', 'boleh pinjam tangga untuk besok', 'Boleh pinjam tangga untuk besok?'],
+    ['en', 'my fan is broken, can anyone help me fix it', 'My fan is broken. Can anyone help me fix it?'],
+    ['en', 'I have a ladder but can you pick it up', 'I have a ladder. But can you pick it up?'],
+    ['en', 'I can come at five is that okay', 'I can come at five is that okay?'],
+    ['en', 'when can someone come to fix it', 'When can someone come to fix it?'],
+    ['es', 'mi hervidor está roto alguien puede ayudarme', 'Mi hervidor está roto. ¿Alguien puede ayudarme?'],
+    ['es', 'hola ¿alguien tiene una escalera', 'Hola ¿alguien tiene una escalera?'],
+    ['pt', 'a que horas posso ir', 'A que horas posso ir?'],
+    ['fr', "quand est-ce que quelqu'un peut m'aider", "Quand est-ce que quelqu'un peut m'aider\u00a0?"],
+    ['ar', 'غلايتي معطلة هل يمكن لأحد أن يساعدني', 'غلايتي معطلة. هل يمكن لأحد أن يساعدني؟'],
+    ['hi', 'आप कब आ सकते हैं', 'आप कब आ सकते हैं?'],
+    ['tl', 'sira ang takure ko may makakatulong ba sa akin', 'Sira ang takure ko. May makakatulong ba sa akin?'],
+    ['tr', 'yarın gelebilir misin', 'Yarın gelebilir misin?'],
+  ]) {
+    assert.equal(punctuate(heard, lang), written);
+    assert.equal(punctuate(written, lang), written, 'what is already right stays as it is');
+  }
+  assert.equal(punctuate('Hola. necesito una escalera', 'es'), 'Hola. Necesito una escalera.', 'only the last sentence is touched');
+  assert.equal(punctuate('  ', 'en'), '');
+});
+
+test('never turns a statement into a question', () => {
+  for (const [lang, ...statements] of [
+    ['id', 'tidak ada yang bisa bantu', 'sampai sekarang belum ada yang bisa bantu', 'kalau ada yang punya tangga saya mau pinjam',
+      'semoga ada yang bisa bantu', 'siapa tahu ada yang butuh', 'saya tidak tahu apakah dia datang', 'kapan saja boleh',
+      'boleh pinjam tangga saya', 'saya bisa bantu besok'],
+    ['en', 'can help tomorrow', 'nobody can help until Friday', 'if anyone has a ladder I would like to borrow it', 'what a nice day',
+      'the problem is someone took my ladder', 'I do not know what time works', 'have a ladder you can borrow'],
+    ['es', 'si alguien puede ayudarme se lo agradezco', 'creo que alguien tiene una escalera', 'tienes que venir'],
+    ['pt', 'quem puder ajudar me avise', 'já tem alguém ajudando'],
+    ['fr', "si quelqu'un peut m'aider ce serait super", "je pense que quelqu'un a une échelle"],
+    ['ar', 'شكرا لكل من يستطيع المساعدة'],
+    ['hi', 'मेरी केतली टूट गई है'],
+    ['tl', 'hindi ko alam kung may makakatulong ba sa akin'],
+    ['tr', 'ne zaman istersen gel'],
+  ]) for (const statement of statements) {
+    assert.match(punctuate(statement, lang), /^[^.?؟।]+[.।]$/);
+    assert.equal(markQuestions(statement, lang), statement);
+  }
+});
+
+test('the translator is only given missing question marks, line by line', () => {
+  assert.equal(markQuestions('kulkas saya rusak\nada yang bisa bantu 🙏\nterima kasih', 'id'), 'kulkas saya rusak\nAda yang bisa bantu? 🙏\nterima kasih');
+  assert.equal(markQuestions('Ada yang bisa? 🙏', 'id'), 'Ada yang bisa? 🙏');
 });
 
 test('the repair data importer reads awkward CSV and counts only clear outcomes', async () => {

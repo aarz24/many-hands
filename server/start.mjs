@@ -2,7 +2,7 @@
 // starts the server and the translator, and prints where to open it.
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,8 +19,11 @@ const url = `http://127.0.0.1:${port}`;
 const pocketbase = await ensurePocketBase(root);
 mkdirSync(dataDir, { recursive: true });
 
-if (!existsSync(join(webDir, 'index.html'))) {
-  console.log('Building the web app (first run only, or run "npm run build" after changes)');
+const builtAt = statSync(join(webDir, 'index.html'), { throwIfNoEntry: false })?.mtimeMs;
+const inside = (folder) => readdirSync(join(root, folder), { recursive: true }).map((file) => join(folder, file));
+const changedSince = () => ['app.json', 'package.json', ...inside('src'), ...inside('public')].some((file) => statSync(join(root, file)).mtimeMs > builtAt);
+if (!builtAt || (!process.env.KEEP_BUILD && changedSince())) {
+  console.log('Building the web app. This happens the first time, and again after an update.');
   const build = spawnSync('npm', ['run', 'build'], {
     cwd: root, stdio: 'inherit', shell: process.platform === 'win32', env: { ...process.env, EXPO_NO_TELEMETRY: '1' },
   });

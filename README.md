@@ -2,7 +2,7 @@
 
 **Ask a neighbour. Help a neighbour. Everyone in their own language.**
 
-![Two phones side by side. Ana sees the board in Spanish and Omar sees the same board in Arabic.](docs/stage.png)
+![Two phones side by side. Sari sees the board in Indonesian and Ben sees the same board in English.](docs/stage.png)
 
 Many Hands is a noticeboard for a building, a street, a food bank or a repair café. You say what you need, or what you can offer, by speaking or typing. Everyone else reads or hears it in their own language, with the original words one tap away.
 
@@ -12,7 +12,7 @@ There is no price field, because nothing is for sale. There are no ratings, poin
 
 It works in Arabic, English, Filipino, French, Hindi, Indonesian, Portuguese, Spanish and Turkish. The app's name changes with the language, to words people already use for pitching in together: *Minga*, *Mutirão*, *Coup de main*, *العونة*, *श्रमदान*, *Gotong Royong*, *Bayanihan*, *İmece*.
 
-![Four screens: asking in Spanish, the board in Hindi, a conversation in English, and a finished job in Arabic.](docs/screens.png)
+![Four screens: asking in Indonesian, the board in Hindi, a conversation in English, and a finished job in Arabic.](docs/screens.png)
 
 ## Why
 
@@ -42,21 +42,39 @@ npm run languages
 
 After that it runs with no internet at all.
 
+To get a newer version later, stop it with Ctrl+C, then:
+
+```bash
+git pull
+```
+
+```bash
+npm install
+```
+
+```bash
+npm start
+```
+
+It notices what changed and builds the app again by itself.
+
 ## Show it on your own
 
 `/stage` puts two working phones and an invite code on one screen. It is the real app, twice, talking through the real server.
 
 | Do this | Say this |
 | --- | --- |
-| Press **Add example posts**. | This is one building's board. Ana reads it in Spanish, Omar in Arabic. |
-| As Ana, tap **Necesito ayuda**, then the microphone: *"Mi hervidor está roto y tengo un bebé en casa. ¿Alguien puede ayudarme a arreglarlo?"* | Ana's kettle is broken. Ana speaks Spanish and would rather talk than type. |
-| As Omar, tap the yellow post's blue button. | Omar can help. And look: this is how often volunteers get a kettle working again. |
-| As Omar, reply: *"يمكنني إصلاحه غدا بعد العمل."* | Omar can fix it tomorrow after work. Ana reads that in Spanish. |
-| As Ana, open the post, then tap **Ya está hecho**. | Done together. No money changed hands. |
-| Press **Cut signal**, post something as Ana, press **Reconnect**. | Lost your signal in the stairwell? It waits, then sends itself once. |
+| Press **Add example posts**. | This is one street's board. Neighbours wrote in Arabic, Spanish and French. Sari reads it all in Indonesian, Ben in English. |
+| As Sari, tap **Saya butuh bantuan**, then **Bicara**: *"Ada yang bisa bantu memperbaiki mesin jahit saya yang rusak?"* | Sari's sewing machine is broken. Sari speaks Indonesian and would rather talk than type. |
+| Tap **Bicara** again: *"Itu sumber penghasilan saya."* Then **Pasang di papan**. | Ben reads it in English a moment later. |
+| As Ben, tap **I can help** on the yellow post. | Ben can help. And look: volunteers get about 7 in 10 sewing machines working again. This one is worth fixing. |
+| As Ben, reply: *"I can fix it tomorrow after work."* | Sari reads that in Indonesian. |
+| As Sari, open the post, then tap **Sudah selesai**. | Done together. No money changed hands. |
+| Press **Cut signal** above Sari's phone, post *"Saya butuh tumpangan ke puskesmas hari Jumat."*, then press **Reconnect**. | Lost your signal in the stairwell? It waits, then sends itself once. |
+| Change Ben's language in the menu above the phone. | Nine languages, including ones that read from right to left. |
 | Ask the audience to scan the code. | Join in your own language. |
 
-These sentences were checked with the free translator. It is good, not perfect, so try any new sentence before you say it on stage.
+These sentences were checked with the free translator. It is good, not perfect, so try any new sentence before you say it on stage. One sentence at a time works best when you speak.
 
 If you refresh by accident, the group is still there. **New group** starts clean.
 
@@ -118,7 +136,7 @@ The repair feature is a *pack*: one folder that can be swapped without touching 
 - **Tools:** what is already in the building before anyone buys one
 - **Letters:** someone who understands an official letter sits down with someone who doesn't
 
-To add a language, add a line to `src/i18n/languages.json`, translate `src/i18n/en.json` into a new file and list it in `src/i18n/index.ts`, and add the repair words to `src/packs/repair/words.json`. `npm run typecheck` and `npm test` tell you if anything is missing.
+To add a language, add a line to `src/i18n/languages.json`, translate `src/i18n/en.json` into a new file and list it in `src/i18n/index.ts`, add the repair words to `src/packs/repair/words.json`, and add the words its questions are made of to `src/lib/punctuate.mjs`. `npm run typecheck` and `npm test` tell you if anything is missing.
 
 ## How it works
 
@@ -131,6 +149,7 @@ phone or browser ── posts, replies ──▶ PocketBase (one file, stores ev
 ```
 
 - A message appears at once in its own language. Translations land a moment later. Each direction, say Spanish to English, has its own engine, so one message goes into several languages at once and a broken engine can't stop the others.
+- Phones write speech down without question marks, and the free translator then takes "can anyone help" for "someone can help". `src/lib/punctuate.mjs` puts the marks back. When it isn't sure, it leaves the sentence alone.
 - With no signal, the app opens and works from what it last saw. Anything you do waits, and is sent exactly once.
 - The app is Expo and React Native, so the same code makes the website, the iPhone app and the Android app. So far only the website has been tried by hand. The other two compile, but still need a run on real phones.
 

@@ -280,7 +280,7 @@
     "why": "Penghalang paling sering: {reason}.",
     "source": "Dari {count} percobaan reparasi. Data: Open Repair Alliance, {year}.",
     "items": {
-      "kettle": "Ketel",
+      "kettle": "Ketel listrik",
       "toaster": "Pemanggang roti",
       "blender": "Blender atau mikser",
       "coffee_maker": "Mesin kopi",

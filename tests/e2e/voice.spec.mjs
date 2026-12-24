@@ -15,7 +15,7 @@ const fakeSpeech = () => {
     }
     fail(error) { this.dispatchEvent(Object.assign(new Event('error'), { error, message: error })); this.dispatchEvent(new Event('end')); }
   };
-  const voices = ['en-US', 'es-MX', 'ar-SA'].map((lang) => ({ lang, voiceURI: lang, name: lang, localService: true }));
+  const voices = ['en-US', 'es-MX', 'ar-SA', 'in_ID'].map((lang) => ({ lang, voiceURI: lang, name: lang, localService: true }));
   Object.defineProperty(window, 'speechSynthesis', { value: { getVoices: () => voices, speak: (u) => window.said.push([u.lang, u.text]), cancel() {}, speaking: false } });
 };
 
@@ -28,13 +28,14 @@ test('speak instead of typing, in your own language', async ({ phone, host }) =>
   await expect(page.getByText('Escuchando…')).toBeVisible();
   await page.evaluate(() => window.heard[0].words('necesito una', false));
   await expect(box).toHaveValue('Hola. necesito una');
-  await page.evaluate(() => window.heard[0].words('necesito una escalera', true));
-  await expect(box).toHaveValue('Hola. necesito una escalera');
+  await page.evaluate(() => window.heard[0].words('necesito una escalera alguien tiene una', true));
+  const written = 'Hola. Necesito una escalera. ¿Alguien tiene una?'; // phones hear no punctuation
+  await expect(box).toHaveValue(written);
   await page.getByRole('button', { name: 'Parar' }).click();
   await expect(page.getByRole('button', { name: 'Hablar' })).toBeVisible();
   expect(await page.evaluate(() => window.heard[0].lang)).toBe('es-US');
   await page.getByRole('button', { name: 'Ponerlo en el tablero' }).click();
-  await expect.poll(async () => (await host.pb.collection('posts').getFullList()).map((post) => [post.lang, post.body])).toEqual([['es', 'Hola. necesito una escalera']]);
+  await expect.poll(async () => (await host.pb.collection('posts').getFullList()).map((post) => [post.lang, post.body])).toEqual([['es', written]]);
 });
 
 test('a blocked microphone is explained', async ({ phone }) => {
@@ -52,6 +53,14 @@ test('listen to a post in your language', async ({ phone, host }) => {
   await expect(page.getByTestId('post')).toContainText('escalera');
   await page.getByRole('button', { name: 'Escuchar' }).click();
   await expect.poll(() => page.evaluate(() => window.said)).toEqual([['es-US', 'Necesito una escalera para el sábado.']]);
+});
+
+test('finds the Indonesian voice on phones that use its old code', async ({ phone, host }) => {
+  await host.post('need', 'I need a ladder for Saturday.');
+  const { page } = await phone({ name: 'Sari', lang: 'id', setup: fakeSpeech });
+  await expect(page.getByTestId('post')).toContainText('tangga');
+  await page.getByRole('button', { name: 'Dengarkan' }).click();
+  await expect.poll(() => page.evaluate(() => window.said)).toEqual([['id-ID', 'Aku butuh tangga untuk hari Sabtu.']]);
 });
 
 test('new posts are read aloud when you ask for that', async ({ phone, host }) => {

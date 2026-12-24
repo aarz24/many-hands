@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
 import { useStore } from '@/lib/store';
+import { punctuate } from '@/lib/punctuate.mjs';
 import { useDictation } from '@/lib/speech';
 
-const join = (before: string, words: string) => [before.trimEnd(), words.trim()].filter(Boolean).join(' ').slice(0, 500);
+const join = (before: string, words: string) => [before.trimEnd(), words.trim()].filter(Boolean).join(' ');
 
 /** Text that can be typed, spoken, or a bit of both. */
 export function useDraft() {
@@ -10,7 +11,8 @@ export function useDraft() {
   const [text, setText] = useState('');
   const before = useRef(''); // what was there before the words being spoken now
   const { listening, toggle } = useDictation(lang, (words, final) => {
-    const next = join(before.current, words);
+    const all = join(before.current, words);
+    const next = (final ? punctuate(all, lang) : all).slice(0, 500);
     setText(next);
     if (final) before.current = next;
   });

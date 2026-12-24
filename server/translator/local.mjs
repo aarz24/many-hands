@@ -12,6 +12,7 @@ import { availableParallelism, totalmem } from 'node:os';
 import { dirname, join } from 'node:path';
 import { Worker } from 'node:worker_threads';
 import { gunzipSync } from 'node:zlib';
+import { markQuestions } from '../../src/lib/punctuate.mjs';
 
 const BUCKET = 'https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data';
 
@@ -173,7 +174,9 @@ export async function createLocalTranslator({ cacheDir, onLanguage = () => {} })
       };
       if (!(await isReady(from))) return {};
 
-      const english = from === 'en' ? text : await run(`${from}-en`, text);
+      // Without its question mark, "can anyone help" gets read as "someone can help".
+      const source = markQuestions(text, from);
+      const english = from === 'en' ? source : await run(`${from}-en`, source);
       const out = from === 'en' ? {} : { en: english };
       const left = to.filter((lang) => lang !== 'en' && lang !== from);
       await Promise.all(Array.from({ length: LANES }, async () => {

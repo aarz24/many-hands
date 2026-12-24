@@ -47,6 +47,12 @@ test('many languages in a row do not wear it out', async () => {
   }
 });
 
+test('a question typed without a question mark is still a question', async () => {
+  const english = async (text) => (await translator.translate({ text, from: 'id', to: ['en'] })).en;
+  assert.match(await english('mesin jahit saya rusak ada yang bisa bantu memperbaikinya'), /sewing machine.*\. can any(one|body) help .*\?$/i);
+  assert.match(await english('tidak ada yang bisa bantu'), /^no(body| one) can help\.?$/i); // and the opposite stays the opposite
+});
+
 test('a language that cannot be downloaded does not hold up the others', async () => {
   const broken = await createLocalTranslator({
     cacheDir: copyOfModels((list) => {

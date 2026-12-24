@@ -13,14 +13,20 @@ import { useStore } from './store';
 /** Which message is being read right now. */
 export const useSpeaking = create<{ id: string }>(() => ({ id: '' }));
 
+// Some phones still use the old codes for Indonesian and Filipino.
+const OLD_CODES: Record<string, string> = { in: 'id', tl: 'fil' };
+const languageOf = (tag: string) => {
+  const code = tag.toLowerCase().split(/[-_]/)[0] ?? '';
+  return OLD_CODES[code] ?? code;
+};
+
 async function hasVoice(lang: Lang) {
   const voices = await Promise.race([
     Speech.getAvailableVoicesAsync(),
     new Promise<[]>((resolve) => setTimeout(() => resolve([]), 1000)), // some browsers never answer
   ]).catch(() => []);
   if (!voices.length) return true; // unknown, so just try
-  const wanted = language(lang).speech.slice(0, 2);
-  return voices.some((voice) => voice.language.toLowerCase().replace('fil', 'fi-ph').startsWith(wanted === 'fi' ? 'fi-ph' : wanted));
+  return voices.some((voice) => languageOf(voice.language) === languageOf(language(lang).speech));
 }
 
 export async function read(id: string, text: string, lang: Lang) {

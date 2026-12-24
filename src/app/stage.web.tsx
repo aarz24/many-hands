@@ -15,13 +15,13 @@ import { color } from '@/theme';
 type Seat = { id: 'seat-a' | 'seat-b'; name: string; lang: Lang };
 type Show = { group: Group; seats: Seat[]; link: string; token: string };
 
-const SEATS: Seat[] = [{ id: 'seat-a', name: 'Ana', lang: 'es' }, { id: 'seat-b', name: 'Omar', lang: 'ar' }];
+const SEATS: Seat[] = [{ id: 'seat-a', name: 'Sari', lang: 'id' }, { id: 'seat-b', name: 'Ben', lang: 'en' }];
 const SHOW_KEY = 'many-hands-stage';
 
 // Written for the demo. They go through the same translator as everything else.
 const EXAMPLES: { name: string; lang: Lang; kind: 'need' | 'offer'; body: string }[] = [
-  { name: 'Lena', lang: 'en', kind: 'offer', body: 'I have soup for four people tonight.' },
-  { name: 'Budi', lang: 'id', kind: 'need', body: 'Saya butuh tangga untuk hari Sabtu.' },
+  { name: 'Omar', lang: 'ar', kind: 'offer', body: 'لدي حساء لأربعة أشخاص الليلة.' },
+  { name: 'Ana', lang: 'es', kind: 'need', body: 'Necesito una escalera para el sábado.' },
   { name: 'Chantal', lang: 'fr', kind: 'offer', body: 'Je peux garder des enfants le mercredi après-midi.' },
 ];
 
@@ -36,7 +36,7 @@ function seat({ id, lang }: Seat, { token, record, meta }: Entry) {
 
 async function newShow(): Promise<Show> {
   const [first, second] = SEATS as [Seat, Seat];
-  const started = await enter('/api/mh/groups', { group: 'Olmo 14', name: first.name, lang: first.lang });
+  const started = await enter('/api/mh/groups', { group: 'Melati 14', name: first.name, lang: first.lang });
   const { group } = started.meta;
   seat(first, started);
   seat(second, await enter('/api/mh/join', { code: group.code, name: second.name, lang: second.lang }));
@@ -48,7 +48,7 @@ async function newShow(): Promise<Show> {
 
 async function oldShow(): Promise<Show | null> {
   const show: Show | null = JSON.parse(localStorage.getItem(SHOW_KEY) ?? 'null');
-  if (!show) return null;
+  if (!show || JSON.stringify(show.seats) !== JSON.stringify(SEATS)) return null; // none yet, or from before an update changed who is in it
   const pb = client();
   pb.authStore.save(show.token);
   return pb.collection('groups').getOne(show.group.id).then(() => show, () => null); // the group may have been deleted since
@@ -137,7 +137,7 @@ function Phone({ seat }: { seat: Seat }) {
           aria-label={`${seat.name}'s language`}
           value={lang}
           onChange={(event) => { const next = event.target.value as Lang; setLang(next); tell({ lang: next }); }}
-          style={{ ...button, padding: '0 12px', width: 148 }}
+          style={{ ...button, padding: '0 12px', minWidth: 0 }}
         >
           {LANGUAGES.map(({ code, name }) => <option key={code} value={code}>{name}</option>)}
         </select>
