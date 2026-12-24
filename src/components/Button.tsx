@@ -14,14 +14,17 @@ type Props = {
   small?: boolean;
   disabled?: boolean;
   busy?: boolean;
+  /** Set for a button that stays on until it is tapped again. */
+  checked?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
-export function Button({ label, onPress, icon, fill = color.ink, text: enabledText = color.paper, disabledText = color.ink, small, disabled, busy, style }: Props) {
+export function Button({ label, onPress, icon, fill = color.ink, text: enabledText = color.paper, disabledText = color.ink, small, disabled, busy, checked, style }: Props) {
   const text = disabled ? disabledText : enabledText;
   return (
     <Pressable
-      role="button"
+      role={checked === undefined ? 'button' : 'checkbox'}
+      aria-checked={checked}
       onPress={onPress}
       disabled={disabled || busy}
       style={({ pressed }) => [{

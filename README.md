@@ -74,7 +74,7 @@ It notices what changed and builds the app again by itself.
 | Change Ben's language in the menu above the phone. | Nine languages, including ones that read from right to left. |
 | Ask the audience to scan the code. | Join in your own language. |
 
-These sentences were checked with the free translator. It is good, not perfect, so try any new sentence before you say it on stage. One sentence at a time works best when you speak.
+These sentences were checked with the free translator. It is good, not perfect, so try any new sentence before you say it on stage. One sentence at a time works best when you speak. If the button **Ini pertanyaan?** ("Is this a question?") appears, the app wasn't sure what you meant: tap it if you asked something.
 
 If you refresh by accident, the group is still there. **New group** starts clean.
 
@@ -149,7 +149,7 @@ phone or browser ── posts, replies ──▶ PocketBase (one file, stores ev
 ```
 
 - A message appears at once in its own language. Translations land a moment later. Each direction, say Spanish to English, has its own engine, so one message goes into several languages at once and a broken engine can't stop the others.
-- Phones write speech down without question marks, and the free translator then takes "can anyone help" for "someone can help". `src/lib/punctuate.mjs` puts the marks back. When it isn't sure, it leaves the sentence alone.
+- Phones write speech down without question marks, and the free translator then takes "can anyone help" for "someone can help". `src/lib/punctuate.mjs` puts the marks back. When it isn't sure, it leaves the sentence alone and shows whoever spoke a button: "Is this a question?"
 - With no signal, the app opens and works from what it last saw. Anything you do waits, and is sent exactly once.
 - The app is Expo and React Native, so the same code makes the website, the iPhone app and the Android app. So far only the website has been tried by hand. The other two compile, but still need a run on real phones.
 

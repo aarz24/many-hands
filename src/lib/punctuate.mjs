@@ -89,7 +89,7 @@ const WORDS = {
 };
 
 const EMOJI = '\\s\\u200d\\ufe0f\\u2600-\\u27bf\\u{1f000}-\\u{1faff}';
-const ENDED = new RegExp(`[.!?…؟।]["'”’»)${EMOJI}]*$`, 'u');
+const ENDED = new RegExp(`(?:^|[.!?…؟।])["'”’»)${EMOJI}]*$`, 'u'); // has its mark already, or no words at all
 const EARLIER = /^.*[.!?…؟।]["'”’»)]*\s+/; // sentences before the last one
 
 const find = (list, text) => (list ? new RegExp(`(?:^|\\s)(?:${list})(?=\\s|$)`, 'i').exec(text) : null);
@@ -125,6 +125,12 @@ function finish(text, lang, kind) {
   return `${statement(before, lang)} ${question(text.slice(asked.index).trim(), lang)}`;
 }
 
+/** The sentences before the last one, and the last one. */
+const split = (line) => {
+  const earlier = EARLIER.exec(line)?.[0] ?? '';
+  return [earlier, line.slice(earlier.length).trim()];
+};
+
 /**
  * Adds missing question marks and full stops where the words leave no doubt. Anything
  * else is returned unchanged.
@@ -134,9 +140,22 @@ function finish(text, lang, kind) {
  * @returns {string}
  */
 export const punctuate = (text, lang, kind) => text.split('\n').map((line) => {
-  const earlier = EARLIER.exec(line)?.[0] ?? '';
-  const last = line.slice(earlier.length).trim();
-  if (!last || ENDED.test(last)) return line;
+  const [earlier, last] = split(line);
+  if (ENDED.test(last)) return line;
   const marked = finish(last, lang, kind);
   return marked === last ? line : earlier + marked;
 }).join('\n');
+
+/**
+ * Makes the last sentence a question, for when only the person who said it can tell.
+ * One that already has its mark is returned unchanged.
+ * @param {string} text
+ * @param {string} lang
+ * @returns {string}
+ */
+export const asQuestion = (text, lang) => {
+  if (ENDED.test(text)) return text;
+  const lines = text.trimEnd().split('\n');
+  const [earlier, last] = split(lines.pop());
+  return [...lines, earlier + question(last, lang)].join('\n');
+};

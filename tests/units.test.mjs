@@ -4,7 +4,7 @@ import { Readable } from 'node:stream';
 import { test } from 'node:test';
 import { count, rows } from '../scripts/import-repair-data.mjs';
 import { boardPosts, parseInvite, postReplies, showCode } from '../src/lib/board.ts';
-import { punctuate } from '../src/lib/punctuate.mjs';
+import { asQuestion, punctuate } from '../src/lib/punctuate.mjs';
 import { brokenItem, ITEM_KEYS } from '../src/packs/repair/detect.mjs';
 
 const read = (path) => JSON.parse(readFileSync(new URL(`../src/${path}`, import.meta.url)));
@@ -159,6 +159,23 @@ test('the same words can ask on the board and answer in a reply', () => {
     ['id', 'boleh pinjam tangga saya', ['need']],
     ['es', 'alguien tiene una en el segundo piso', ['need', 'offer']],
   ]) for (const kind of ['need', 'offer', 'reply']) assert.equal(/\?$/.test(punctuate(words, lang, kind)), asks.includes(kind), `${words} (${kind})`);
+});
+
+test('one tap makes the last sentence a question, the way its language writes one', () => {
+  for (const [lang, heard, asked] of [
+    ['id', 'ada tukang servis di sekitar sini', 'Ada tukang servis di sekitar sini?'],
+    ['id', 'Mesin jahit aku rusak. kamu tahu tukang servis', 'Mesin jahit aku rusak. Kamu tahu tukang servis?'],
+    ['en', 'Thank you!\nyou have a ladder 🪜', 'Thank you!\nYou have a ladder? 🪜'],
+    ['es', 'Hola. mañana a las cinco', 'Hola. ¿Mañana a las cinco?'],
+    ['fr', 'vous avez une échelle', 'Vous avez une échelle\u00a0?'],
+    ['ar', 'عندكم سلم', 'عندكم سلم؟'],
+  ]) {
+    assert.equal(punctuate(heard, lang, 'reply'), heard, 'the app cannot tell by itself');
+    assert.equal(asQuestion(heard, lang), asked);
+    assert.equal(letters(asked), letters(heard), 'not one word is added, changed or lost');
+    assert.equal(asQuestion(asked, lang), asked, 'once is enough');
+  }
+  for (const text of ['', ' ', '🙏', 'Besok.', 'Besok? 🙏', 'Sudah selesai! ', 'Halo.\n🙏\n']) assert.equal(asQuestion(text, 'id'), text);
 });
 
 test('the repair data importer reads awkward CSV and counts only clear outcomes', async () => {

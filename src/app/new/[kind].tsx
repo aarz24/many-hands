@@ -5,6 +5,7 @@ import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { Input } from '@/components/Input';
 import { BackButton, goBack, Page } from '@/components/Page';
+import { QuestionButton } from '@/components/QuestionButton';
 import { headroom, Txt } from '@/components/Txt';
 import { canDictate } from '@/lib/speech';
 import { useStore } from '@/lib/store';
@@ -21,7 +22,7 @@ export default function New() {
   const kind: Kind = useLocalSearchParams<{ kind: Kind }>().kind === 'offer' ? 'offer' : 'need';
   const session = useStore((state) => state.session);
   const lang = useStore((state) => state.lang);
-  const { text, type, listening, speak } = useDraft(kind);
+  const { text, type, listening, speak, question } = useDraft(kind);
   if (!session) return <Redirect href="/" />;
 
   const tone = on[kind];
@@ -45,6 +46,7 @@ export default function New() {
             selectionColor={tone}
             style={{ flex: 1, paddingTop: headroom(27, lang), color: tone, textAlignVertical: 'top', ...(Platform.OS === 'web' && { resize: 'none' } as object) }}
           />
+          <QuestionButton question={question} fill={color.paper} />
           <Txt size={16} tone={tone}>{t('everyoneReads')}</Txt>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
             {canDictate && (

@@ -57,6 +57,7 @@
   "offerHint": "Tengo sopa para cuatro personas esta noche.",
   "speak": "Hablar",
   "listening": "Escuchando…",
+  "isQuestion": "¿Es una pregunta?",
   "noMic": "Aquí no se puede usar el micrófono. Puedes escribir.",
   "post": "Ponerlo en el tablero",
   "everyoneReads": "Cada quien lo lee en su idioma.",

@@ -53,6 +53,59 @@ test('an Indonesian question heard without punctuation is read as a question', a
   await expect(ben.page.getByTestId('repair')).toContainText('Sewing machine');
 });
 
+test('when the app cannot tell, whoever spoke says that it is a question', async ({ phone }) => {
+  const { page } = await phone({ name: 'Sari', lang: 'id', setup: fakeSpeech });
+  const ben = await phone({ name: 'Ben' });
+  await page.getByRole('button', { name: 'Saya butuh bantuan' }).click();
+  const box = page.getByRole('textbox');
+  const question = page.getByRole('checkbox', { name: 'Ini pertanyaan?' });
+  await box.fill('Halo');
+  await expect(question).toHaveCount(0); // whoever types has the ? key
+  await box.fill('');
+  await page.getByRole('button', { name: 'Bicara' }).click();
+  await page.evaluate(() => window.heard[0].words('ada tukang servis di sekitar sini', true));
+  await expect(box).toHaveValue('ada tukang servis di sekitar sini');
+  await expect(question).toHaveCount(0); // still listening
+  await page.getByRole('button', { name: 'Berhenti' }).click();
+  await expect(question).not.toBeChecked();
+  await question.click();
+  await expect(question).toBeChecked();
+  await expect(box).toHaveValue('Ada tukang servis di sekitar sini?');
+  await question.click(); // tapped by mistake
+  await expect(question).not.toBeChecked();
+  await expect(box).toHaveValue('ada tukang servis di sekitar sini');
+  await question.click();
+  await page.getByRole('button', { name: 'Pasang di papan' }).click();
+  await expect(ben.page.getByTestId('post')).toContainText(/^.*Is there .* around here\?/);
+});
+
+test('the question button in a reply starts fresh with every message', async ({ phone, host }) => {
+  const post = await host.post('offer', 'I have a washing machine to give away.');
+  const { page } = await phone({ name: 'Sari', lang: 'id', setup: fakeSpeech });
+  await page.getByTestId('post').getByText(/mesin cuci/).click();
+  const box = page.getByRole('textbox');
+  const question = page.getByRole('checkbox', { name: 'Ini pertanyaan?' });
+  const say = async (n, words) => {
+    await page.getByRole('button', { name: 'Bicara' }).click();
+    await page.evaluate(([index, text]) => window.heard[index].words(text, true), [n, words]);
+    await page.getByRole('button', { name: 'Berhenti' }).click();
+  };
+  await say(0, 'mesinnya masih bisa dipakai');
+  await question.click();
+  await box.press('Enter');
+  await expect(box).toHaveValue('');
+  await expect(question).toHaveCount(0);
+  await expect.poll(async () => (await host.pb.collection('replies').getFullList({ filter: `post = "${post.id}"` })).map((reply) => [reply.body, reply.translations?.en]))
+    .toEqual([['Mesinnya masih bisa dipakai?', expect.stringMatching(/^Can the .* still be used\?$/)]]);
+
+  await say(1, 'jam berapa bisa diambil'); // clearly a question, so there is nothing to ask
+  await expect(box).toHaveValue('Jam berapa bisa diambil?');
+  await expect(question).toHaveCount(0);
+  await box.fill('');
+  await say(2, 'besok saya ambil');
+  await expect(question).not.toBeChecked();
+});
+
 test('a blocked microphone is explained', async ({ phone }) => {
   const { page } = await phone({ setup: fakeSpeech });
   await page.getByRole('button', { name: 'I can help' }).click();

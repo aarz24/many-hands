@@ -10,6 +10,7 @@ const PATHS = {
   stop: [['M8 7h8a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z', true]],
   back: [['M14.5 5l-7 7 7 7']],
   check: [['M5 12.5l4.5 4.5L19 7.5']],
+  question: [['M8.4 8.6a3.7 3.7 0 1 1 5.6 3.2c-1.3.8-2 1.6-2 3.2M12 19h.01']],
   send: [['M12 19.5V5M5.5 11.5L12 5l6.5 6.5']],
   people: [['M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2.5 20a6.5 6.5 0 0 1 13 0M15.5 4.4a3.5 3.5 0 0 1 0 6.2M18.5 14.2a6.5 6.5 0 0 1 3 5.8']],
   chat: [['M5 5h14a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 16h-7l-4.5 4v-4H5a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 5 5Z']],
@@ -20,7 +21,7 @@ const PATHS = {
 export type IconName = keyof typeof PATHS;
 
 export function Icon({ name, size = 24, tone }: { name: IconName; size?: number; tone: string }) {
-  const flip = useStore((state) => name === 'back' && isRtl(state.lang));
+  const flip = useStore((state) => (name === 'back' || name === 'question') && isRtl(state.lang));
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" style={flip && { transform: [{ scaleX: -1 }] }}>
       {(PATHS[name] as [string, boolean?][]).map(([d, filled]) => (

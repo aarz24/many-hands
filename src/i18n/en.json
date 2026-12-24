@@ -57,6 +57,7 @@
   "offerHint": "I have soup for four people tonight.",
   "speak": "Speak",
   "listening": "Listening…",
+  "isQuestion": "Is this a question?",
   "noMic": "The microphone is not available here. You can type instead.",
   "post": "Put it on the board",
   "everyoneReads": "Everyone reads this in their own language.",

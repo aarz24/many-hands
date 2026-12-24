@@ -9,6 +9,7 @@ import { ListenButton } from '@/components/ListenButton';
 import { Logo } from '@/components/Logo';
 import { BackButton, goBack, Page } from '@/components/Page';
 import { other } from '@/components/PostCard';
+import { QuestionButton } from '@/components/QuestionButton';
 import { ReplyBubble } from '@/components/ReplyBubble';
 import { Txt } from '@/components/Txt';
 import { language } from '@/i18n';
@@ -157,6 +158,11 @@ function Conversation({ post, me }: { post: Post & Delivery; me: string }) {
         {mine && <View style={{ alignItems: 'center' }}><Quiet label={t('delete')} onPress={() => void remove()} /></View>}
       </ScrollView>
 
+      {draft.question && (
+        <View style={{ backgroundColor: color.paper, paddingTop: 10, paddingHorizontal: 10 }}>
+          <QuestionButton question={draft.question} fill={color.ground} />
+        </View>
+      )}
       <View style={{ backgroundColor: color.paper, flexDirection: 'row', alignItems: 'flex-end', gap: 8, padding: 10, paddingBottom: Math.max(10, insets.bottom) }}>
         {canDictate && (
           <RoundButton
