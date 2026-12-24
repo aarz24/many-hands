@@ -1,0 +1,156 @@
+{
+  "year": 2026,
+  "items": {
+    "bicycle": {
+      "tried": 17836,
+      "fixed": 15094
+    },
+    "blender": {
+      "tried": 20439,
+      "fixed": 11245,
+      "barrier": "parts_unavailable"
+    },
+    "camera": {
+      "tried": 2722,
+      "fixed": 1028,
+      "barrier": "parts_unavailable"
+    },
+    "clock": {
+      "tried": 14181,
+      "fixed": 8926,
+      "barrier": "parts_unavailable"
+    },
+    "clothing": {
+      "tried": 99315,
+      "fixed": 91325
+    },
+    "coffee_maker": {
+      "tried": 24132,
+      "fixed": 11984,
+      "barrier": "parts_expensive"
+    },
+    "computer": {
+      "tried": 1763,
+      "fixed": 1070,
+      "barrier": "no_information"
+    },
+    "console": {
+      "tried": 1436,
+      "fixed": 636,
+      "barrier": "no_information"
+    },
+    "fan": {
+      "tried": 3905,
+      "fixed": 2216,
+      "barrier": "parts_unavailable"
+    },
+    "furniture": {
+      "tried": 8894,
+      "fixed": 6881
+    },
+    "hair_dryer": {
+      "tried": 4332,
+      "fixed": 2887,
+      "barrier": "cannot_open"
+    },
+    "headphones": {
+      "tried": 4392,
+      "fixed": 2494,
+      "barrier": "parts_unavailable"
+    },
+    "hifi": {
+      "tried": 29051,
+      "fixed": 14164,
+      "barrier": "parts_unavailable"
+    },
+    "iron": {
+      "tried": 8883,
+      "fixed": 4260,
+      "barrier": "cannot_open"
+    },
+    "jewellery": {
+      "tried": 11906,
+      "fixed": 9860
+    },
+    "kettle": {
+      "tried": 8592,
+      "fixed": 3853,
+      "barrier": "parts_unavailable"
+    },
+    "lamp": {
+      "tried": 28395,
+      "fixed": 20501,
+      "barrier": "parts_unavailable"
+    },
+    "laptop": {
+      "tried": 16296,
+      "fixed": 9416,
+      "barrier": "parts_expensive"
+    },
+    "phone": {
+      "tried": 6061,
+      "fixed": 3552,
+      "barrier": "parts_unavailable"
+    },
+    "power_tool": {
+      "tried": 27739,
+      "fixed": 15605,
+      "barrier": "parts_unavailable"
+    },
+    "printer": {
+      "tried": 7033,
+      "fixed": 2964,
+      "barrier": "no_information"
+    },
+    "radio": {
+      "tried": 17813,
+      "fixed": 10008,
+      "barrier": "parts_unavailable"
+    },
+    "sewing_machine": {
+      "tried": 15878,
+      "fixed": 11564,
+      "barrier": "parts_unavailable"
+    },
+    "shaver": {
+      "tried": 7313,
+      "fixed": 3838,
+      "barrier": "cannot_open"
+    },
+    "small_kitchen": {
+      "tried": 19003,
+      "fixed": 9872,
+      "barrier": "parts_unavailable"
+    },
+    "tablet": {
+      "tried": 4507,
+      "fixed": 2024,
+      "barrier": "parts_unavailable"
+    },
+    "toaster": {
+      "tried": 9980,
+      "fixed": 5150,
+      "barrier": "parts_unavailable"
+    },
+    "toy": {
+      "tried": 8345,
+      "fixed": 5101,
+      "barrier": "parts_unavailable"
+    },
+    "tv": {
+      "tried": 4658,
+      "fixed": 1489,
+      "barrier": "parts_expensive"
+    },
+    "vacuum": {
+      "tried": 34059,
+      "fixed": 19959,
+      "barrier": "parts_expensive"
+    },
+    "washing_machine": {
+      "tried": 12879,
+      "fixed": 6960,
+      "barrier": "parts_unavailable"
+    }
+  }
+}

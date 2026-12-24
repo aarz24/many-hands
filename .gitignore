@@ -1,0 +1,11 @@
+node_modules/
+dist/
+data/
+.expo/
+.env
+/ios
+/android
+test-results/
+playwright-report/
+*.log
+.DS_Store

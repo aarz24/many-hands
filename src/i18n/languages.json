@@ -1,0 +1,11 @@
+[
+  { "code": "en", "name": "English", "app": "Many Hands", "speech": "en-US" },
+  { "code": "es", "name": "Español", "app": "Minga", "speech": "es-US" },
+  { "code": "pt", "name": "Português", "app": "Mutirão", "speech": "pt-BR" },
+  { "code": "fr", "name": "Français", "app": "Coup de main", "speech": "fr-FR" },
+  { "code": "ar", "name": "العربية", "app": "العونة", "speech": "ar-SA", "rtl": true },
+  { "code": "hi", "name": "हिन्दी", "app": "श्रमदान", "speech": "hi-IN" },
+  { "code": "id", "name": "Bahasa Indonesia", "app": "Gotong Royong", "speech": "id-ID" },
+  { "code": "tl", "name": "Filipino", "app": "Bayanihan", "speech": "fil-PH" },
+  { "code": "tr", "name": "Türkçe", "app": "İmece", "speech": "tr-TR" }
+]

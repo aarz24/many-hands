@@ -1,0 +1,74 @@
+import { expect, test } from '../helpers/app.mjs';
+
+// A computer in a test has no microphone or speaker, so these stand in for the
+// browser's own speech features and write down what the app asked of them.
+const fakeSpeech = () => {
+  window.said = [];
+  window.heard = [];
+  window.webkitSpeechRecognition = class extends EventTarget {
+    start() { window.heard.push(this); }
+    stop() { this.dispatchEvent(new Event('end')); }
+    abort() { this.dispatchEvent(new Event('end')); }
+    words(transcript, isFinal) {
+      const result = Object.assign([{ transcript, confidence: 0.9 }], { isFinal });
+      this.dispatchEvent(Object.assign(new Event('result'), { resultIndex: 0, results: [result] }));
+    }
+    fail(error) { this.dispatchEvent(Object.assign(new Event('error'), { error, message: error })); this.dispatchEvent(new Event('end')); }
+  };
+  const voices = ['en-US', 'es-MX', 'ar-SA'].map((lang) => ({ lang, voiceURI: lang, name: lang, localService: true }));
+  Object.defineProperty(window, 'speechSynthesis', { value: { getVoices: () => voices, speak: (u) => window.said.push([u.lang, u.text]), cancel() {}, speaking: false } });
+};
+
+test('speak instead of typing, in your own language', async ({ phone, host }) => {
+  const { page } = await phone({ name: 'Luz', lang: 'es', setup: fakeSpeech });
+  await page.getByRole('button', { name: 'Necesito ayuda' }).click();
+  const box = page.getByRole('textbox');
+  await box.fill('Hola.');
+  await page.getByRole('button', { name: 'Hablar' }).click();
+  await expect(page.getByText('Escuchando…')).toBeVisible();
+  await page.evaluate(() => window.heard[0].words('necesito una', false));
+  await expect(box).toHaveValue('Hola. necesito una');
+  await page.evaluate(() => window.heard[0].words('necesito una escalera', true));
+  await expect(box).toHaveValue('Hola. necesito una escalera');
+  await page.getByRole('button', { name: 'Parar' }).click();
+  await expect(page.getByRole('button', { name: 'Hablar' })).toBeVisible();
+  expect(await page.evaluate(() => window.heard[0].lang)).toBe('es-US');
+  await page.getByRole('button', { name: 'Ponerlo en el tablero' }).click();
+  await expect.poll(async () => (await host.pb.collection('posts').getFullList()).map((post) => [post.lang, post.body])).toEqual([['es', 'Hola. necesito una escalera']]);
+});
+
+test('a blocked microphone is explained', async ({ phone }) => {
+  const { page } = await phone({ setup: fakeSpeech });
+  await page.getByRole('button', { name: 'I can help' }).click();
+  await page.getByRole('button', { name: 'Speak' }).click();
+  await page.evaluate(() => window.heard[0].fail('not-allowed'));
+  await expect(page.getByText('You can type instead.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Speak' })).toBeVisible();
+});
+
+test('listen to a post in your language', async ({ phone, host }) => {
+  await host.post('need', 'I need a ladder for Saturday.');
+  const { page } = await phone({ name: 'Luz', lang: 'es', setup: fakeSpeech });
+  await expect(page.getByTestId('post')).toContainText('escalera');
+  await page.getByRole('button', { name: 'Escuchar' }).click();
+  await expect.poll(() => page.evaluate(() => window.said)).toEqual([['es-US', 'Necesito una escalera para el sábado.']]);
+});
+
+test('new posts are read aloud when you ask for that', async ({ phone, host }) => {
+  await host.post('need', 'An old post');
+  const { page } = await phone({ setup: fakeSpeech });
+  await expect(page.getByText('An old post')).toBeVisible();
+  await page.getByRole('button', { name: 'Invite' }).click();
+  await page.getByRole('switch', { name: 'Read new posts aloud' }).click();
+  await host.post('offer', 'Fresh bread');
+  await expect.poll(() => page.evaluate(() => window.said)).toEqual([['en-US', 'Fresh bread']]);
+});
+
+test('says so when the device has no voice for a language', async ({ phone, host }) => {
+  await host.post('need', 'I need a ladder for Saturday.');
+  const { page } = await phone({ name: 'Deniz', lang: 'tr', setup: fakeSpeech });
+  await expect(page.getByTestId('post')).toContainText('merdiven');
+  await page.getByRole('button', { name: 'Dinle' }).click();
+  await expect(page.getByText('Bu cihazda bu dil için ses yok.')).toBeVisible();
+  expect(await page.evaluate(() => window.said)).toEqual([]);
+});

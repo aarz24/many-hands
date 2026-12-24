@@ -1,0 +1,59 @@
+{
+  "expo": {
+    "name": "Many Hands",
+    "slug": "many-hands",
+    "scheme": "manyhands",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "org.example.manyhands"
+    },
+    "android": {
+      "package": "org.example.manyhands",
+      "adaptiveIcon": {
+        "backgroundColor": "#F0F1F5",
+        "foregroundImage": "./assets/adaptive-icon.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.VIBRATE"
+      ]
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "asyncRoutes": false
+        }
+      ],
+      "expo-font",
+      "expo-localization",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "backgroundColor": "#F0F1F5"
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Many Hands listens only after you tap Speak, to write down what you say.",
+          "speechRecognitionPermission": "Many Hands turns what you say into text, so you don't have to type."
+        }
+      ]
+    ]
+  }
+}
