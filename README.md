@@ -45,7 +45,7 @@ After that it runs with no internet at all.
 To get a newer version later, stop it with Ctrl+C, then:
 
 ```bash
-git pull
+git pull --autostash
 ```
 
 ```bash
