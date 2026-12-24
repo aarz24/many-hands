@@ -14,7 +14,9 @@ import { Button, Quiet } from './Button';
 import { Hand, Icon } from './Icon';
 import { ListenButton } from './ListenButton';
 import { Match } from './Match';
+import { Photo } from './Photo';
 import { Txt } from './Txt';
+import { Waiting } from './Waiting';
 
 export function PostCard({ post }: { post: Post & Delivery }) {
   const t = useT();
@@ -40,16 +42,12 @@ export function PostCard({ post }: { post: Post & Delivery }) {
           <Txt size={16} tone={tone} style={{ flex: 1, opacity: 0.8 }} numberOfLines={1}>{done ? t('done') : t(post.kind === 'need' ? 'iNeedHelp' : 'iCanHelp')}</Txt>
           <ListenButton id={post.id} text={text} lang={lang} tone={tone} />
         </View>
-        <Pressable role="link" onPress={open}>
+        <Pressable role="link" onPress={open} style={{ gap: 12 }}>
           <Txt size={done ? 18 : length < 60 ? 28 : length < 130 ? 23 : 19} weight={done ? 'regular' : 'bold'} tone={tone} lang={lang}>{text}</Txt>
+          {!done && <Photo post={post} tone={tone} show="middle" />}
         </Pressable>
         {translating && !post.delivery && <Txt size={15} tone={tone} style={{ opacity: 0.8 }}>{t('translating')}</Txt>}
-        {post.delivery === 'waiting' && (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Icon name="noSignal" size={18} tone={tone} />
-            <Txt size={15} tone={tone}>{t('waiting')}</Txt>
-          </View>
-        )}
+        {post.delivery === 'waiting' && <Waiting tone={tone} size={15} />}
         {post.delivery === 'failed' && (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 18 }}>
             <Txt size={15} tone={tone}>{t('notSent')}</Txt>

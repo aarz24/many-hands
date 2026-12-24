@@ -53,6 +53,13 @@
           "microphonePermission": "Many Hands listens only after you tap Speak, to write down what you say.",
           "speechRecognitionPermission": "Many Hands turns what you say into text, so you don't have to type."
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Many Hands uses the camera only when you take a photo for a post.",
+          "photosPermission": "Many Hands sees only the photo you choose for a post."
+        }
       ]
     ]
   }

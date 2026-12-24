@@ -8,6 +8,7 @@ import { useT } from '@/lib/useT';
 import { color, on, other } from '@/theme';
 import { Button } from './Button';
 import { Icon } from './Icon';
+import { Photo } from './Photo';
 import { Txt } from './Txt';
 
 /** A neighbour's post that goes with yours, in its own colour: blue under a need, yellow under an offer. */
@@ -25,6 +26,7 @@ export function Match({ post, button, style }: { post: Post; button?: boolean; s
           <Txt size={16} tone={tone} style={{ opacity: 0.85 }}>{t(post.kind === 'offer' ? 'offersThis' : 'needsThis', { name: name(post.author) })}</Txt>
           <Txt size={19} weight="bold" tone={tone} lang={lang} numberOfLines={button ? undefined : 4}>{text}</Txt>
         </View>
+        <Photo post={post} tone={tone} show="small" />
         {!button && <Icon name="next" tone={tone} />}
       </Pressable>
       {button && (

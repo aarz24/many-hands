@@ -4,6 +4,7 @@ import { AppState, Platform } from 'react-native';
 import { translate, type Lang } from '@/i18n';
 import { newId } from './board';
 import { say } from './notice';
+import { downloadPhoto, findPhoto, keepPhoto, tidyPhotos, type Photo } from './photos';
 import { announce } from './speech';
 import { nobody, useStore, type Session } from './store';
 import type { Action, Group, Job, Kind, Member, Post, Reply } from './types';
@@ -20,7 +21,7 @@ pb.autoCancellation(false);
 let cut = false; // the "no signal" switch on the /stage page
 pb.beforeSend = (url, options) => {
   const giveUp = new AbortController();
-  setTimeout(() => giveUp.abort(new Error('Too slow')), 12_000);
+  setTimeout(() => giveUp.abort(new Error('Too slow')), options.body instanceof FormData ? 90_000 : 12_000); // a photo takes longer
   const noSignal = async () => { throw new TypeError('No signal'); };
   return { url, options: { ...options, signal: giveUp.signal, ...(cut && { fetch: noSignal }) } };
 };
@@ -73,8 +74,9 @@ function queue(job: Job) {
   void flush();
 }
 
-export function addPost(kind: Kind, body: string) {
-  const record: Post = { ...written(body), group: get().group!.id, kind, status: 'open', helper: '', item: '' };
+export function addPost(kind: Kind, body: string, photo?: Photo | null) {
+  const record: Post = { ...written(body), group: get().group!.id, kind, status: 'open', helper: '', item: '', photo: photo ? 'photo.jpg' : '' };
+  if (photo) void keepPhoto(record.id, photo).catch(() => {}); // if this device won't store it, it is still here until the app closes
   queue({ id: record.id, type: 'posts', record });
   return record.id;
 }
@@ -102,8 +104,8 @@ export function setLang(lang: Lang) {
 
 const toMember = ({ id, name, lang }: RecordModel): Member => ({ id, name, lang });
 const toGroup = ({ id, name, code, done }: RecordModel): Group => ({ id, name, code, done });
-const toPost = ({ id, group, author, lang, body, translations, kind, status, helper, item, created }: RecordModel): Post =>
-  ({ id, group, author, lang, body, translations, kind, status, helper, item, created });
+const toPost = ({ id, group, author, lang, body, translations, kind, status, helper, item, photo, created }: RecordModel): Post =>
+  ({ id, group, author, lang, body, translations, kind, status, helper, item, photo, created });
 const toReply = ({ id, post, author, lang, body, translations, created }: RecordModel): Reply =>
   ({ id, post, author, lang, body, translations, created });
 const byId = <T extends { id: string }>(list: T[]) => Object.fromEntries(list.map((entry) => [entry.id, entry]));
@@ -173,6 +175,34 @@ function receive(table: Table | 'groups', { action, record }: { action: string; 
   }
 }
 
+// ---------------------------------------------------------------- photos
+
+const isHere = (id: string) => id in get().posts || get().outbox.some((job) => job.id === id);
+
+const loading = new Map<string, Promise<string>>();
+/** Where to show a post's photo from. It is downloaded once, and then stays on this device for as long as the post does. */
+export function loadPhoto({ id, photo }: Post) {
+  const started = loading.get(id) ?? (async () => {
+    const kept = await findPhoto(id).catch(() => null);
+    if (kept) return kept.uri;
+    const token = await pb.files.getToken(); // only people in the group get one that opens this photo
+    const downloaded = await downloadPhoto(pb.files.getURL({ collectionName: 'posts', id }, photo!, { token }));
+    if (isHere(id)) await keepPhoto(id, downloaded).catch(() => {});
+    return ((await findPhoto(id).catch(() => null)) ?? downloaded).uri;
+  })().finally(() => loading.delete(id));
+  loading.set(id, started);
+  return started;
+}
+
+// Whichever way a post goes, its photo goes with it: deleted, forgotten, or because someone left.
+let photos: string | undefined;
+useStore.subscribe(({ ready, posts, outbox }) => {
+  const now = [...Object.values(posts), ...outbox.map((job) => (job.type === 'posts' ? job.record : undefined))].flatMap((post) => (post?.photo ? post.id : [])).sort().join();
+  if (!ready || now === photos) return;
+  photos = now;
+  void tidyPhotos(isHere).catch(() => {});
+});
+
 // ---------------------------------------------------------------- sending
 
 async function deliver(job: Job) {
@@ -189,8 +219,9 @@ async function deliver(job: Job) {
     // The id is made on this device, so sending twice can never make two copies.
     const { id, author, lang, body } = job.record;
     const rest = job.type === 'posts' ? { group: job.record.group, kind: job.record.kind, status: 'open' } : { post: job.record.post };
+    const photo = job.type === 'posts' && job.record.photo ? (await findPhoto(id).catch(() => null))?.file : undefined;
     try {
-      const record = await pb.collection(job.type).create({ id, author, lang, body, ...rest });
+      const record = await pb.collection(job.type).create({ id, author, lang, body, ...rest, photo });
       if (!get()[job.type][id]) put(job.type, record); // it can already be here, live and with translations
     } catch (error) {
       if (statusOf(error) !== 400) throw error;

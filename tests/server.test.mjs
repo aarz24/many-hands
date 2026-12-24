@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { get } from 'node:http';
+import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import PocketBase from 'pocketbase';
+import { tiny } from './helpers/photo.mjs';
 import { device, newId, startServer, until } from './helpers/server.mjs';
 
 let server, ana, omar, stranger;
@@ -74,6 +76,42 @@ test('nobody can fake a post or a reply', async () => {
   await fails(omar.pb.collection('members').update(omar.me.id, { group: stranger.group.id }), 404);
   await fails(omar.pb.collection('members').update(ana.me.id, { name: 'Nope' }), 404);
   await fails(omar.pb.collection('members').create({ group: ana.group.id, lang: 'en', password: '12345678', passwordConfirm: '12345678' }), 403);
+});
+
+const jpeg = (bytes = tiny) => new File([bytes], 'photo.jpg', { type: 'image/jpeg' });
+
+test('only the group can open a photo', async () => {
+  const post = await ana.post('need', 'Mi hervidor está roto', { photo: jpeg() });
+  const open = async (token) => fetch(ana.pb.files.getURL(post, post.photo, { token }));
+  const seen = await open(await omar.pb.files.getToken());
+  assert.equal(seen.status, 200);
+  assert.deepEqual(Buffer.from(await seen.arrayBuffer()), tiny);
+  assert.equal((await open('')).status, 404);
+  assert.equal((await open(ana.pb.authStore.token)).status, 404, 'a sign-in does not work as a link');
+  assert.equal((await open(await stranger.pb.files.getToken())).status, 404);
+  const translated = await until(async () => { const now = await omar.pb.collection('posts').getOne(post.id); return now.translations?.ar && now; }, 'the translation');
+  assert.equal(translated.photo, post.photo, 'translating leaves the photo alone');
+});
+
+test('only a real photo of a reasonable size is taken, and only with a new post', async () => {
+  await fails(ana.post('need', 'x', { photo: jpeg('<script>alert(1)</script>') }), 400);
+  await fails(ana.post('need', 'x', { photo: jpeg(Buffer.concat([tiny, Buffer.alloc(2_000_000)])) }), 400);
+  const post = await ana.post('need', 'Busco una silla');
+  assert.equal(post.photo, '');
+  for (const { pb } of [ana, omar]) await fails(pb.collection('posts').update(post.id, { photo: jpeg() }), 403);
+});
+
+test('a photo is deleted with its post, and with the person who posted it', async () => {
+  const guest = await device(server.url, '/api/mh/join', { code: ana.group.code, name: 'Guest', lang: 'es' });
+  const [one, two] = [await guest.post('offer', 'Una mesa', { photo: jpeg() }), await guest.post('offer', 'Una lámpara', { photo: jpeg() })];
+  const storage = join(server.dataDir, 'storage');
+  const kept = ({ photo }) => existsSync(storage) && readdirSync(storage, { recursive: true }).some((file) => file.includes(photo));
+  assert.ok(kept(one) && kept(two));
+  await guest.pb.collection('posts').delete(one.id);
+  await until(() => !kept(one), 'the first photo to go', 5000);
+  assert.ok(kept(two));
+  await guest.pb.collection('members').delete(guest.me.id);
+  await until(() => !kept(two), 'the second photo to go', 5000);
 });
 
 test('sending the same post twice keeps one copy', async () => {

@@ -1,4 +1,5 @@
 import { expect, test } from '../helpers/app.mjs';
+import { tiny } from '../helpers/photo.mjs';
 
 test.use({ viewport: { width: 1440, height: 810 } });
 
@@ -36,8 +37,27 @@ test('one person can present with two phones on one screen', async ({ page, serv
   await ben.getByRole('textbox').fill('I have a ladder you can borrow.');
   await ben.getByRole('button', { name: 'Put it on the board' }).click();
   await expect(ben.getByTestId('match')).toContainText(/Ana.? needs this.*ladder for Saturday/); // asked for in Spanish
+
+  // Two phones in one browser, and each keeps its own photos. This computer has files, not a camera.
+  await sari.getByRole('button', { name: 'Saya butuh bantuan' }).click();
+  await sari.getByRole('textbox').fill('Mesin jahit saya rusak.');
+  await expect(sari.getByRole('button', { name: 'Kamera' })).toHaveCount(0);
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), sari.getByRole('button', { name: 'Foto' }).click()]);
+  await chooser.setFiles({ name: 'machine.jpg', mimeType: 'image/jpeg', buffer: tiny });
+  await sari.getByRole('button', { name: 'Hapus fotonya' }).waitFor();
+  await sari.getByRole('button', { name: 'Pasang di papan' }).click();
+  await expect(ben.getByRole('img', { name: 'Photo' })).toBeVisible();
+  const kept = () => page.evaluate(() => Promise.all(['seat-a', 'seat-b'].map((seat) => new Promise((resolve) => {
+    const open = indexedDB.open(`${seat}/many-hands`, 1);
+    open.onsuccess = () => {
+      const all = open.result.transaction('photos').objectStore('photos').count();
+      all.onsuccess = () => { open.result.close(); resolve(all.result); };
+    };
+  }))));
+  await expect.poll(kept).toEqual([1, 1]);
   await page.getByRole('button', { name: 'New group' }).click();
   await expect(sari.getByText('Belum ada apa-apa')).toBeVisible();
+  await expect.poll(kept).toEqual([0, 0]);
 });
 
 test('after an update that changed the names, the demo starts a new group', async ({ page, server }) => {

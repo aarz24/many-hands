@@ -9,6 +9,7 @@ import { color } from '@/theme';
 import { Quiet } from './Button';
 import { ListenButton } from './ListenButton';
 import { Txt } from './Txt';
+import { Waiting } from './Waiting';
 
 export function ReplyBubble({ reply, mine }: { reply: Reply & Delivery; mine: boolean }) {
   const t = useT();
@@ -29,7 +30,7 @@ export function ReplyBubble({ reply, mine }: { reply: Reply & Delivery; mine: bo
         {toggle && !mine && (
           <Quiet label={toggle.original ? t('showTranslation') : t('showOriginal', { language: language(reply.lang).name })} onPress={toggle.flip} />
         )}
-        {reply.delivery === 'waiting' && <Txt size={14} tone={tone} style={{ opacity: 0.8 }}>{t('waiting')}</Txt>}
+        {reply.delivery === 'waiting' && <Waiting tone={tone} size={14} />}
         {reply.delivery === 'failed' && (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, alignItems: 'center' }}>
             <Txt size={14} tone={tone}>{t('notSent')}</Txt>

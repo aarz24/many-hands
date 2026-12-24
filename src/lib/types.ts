@@ -16,7 +16,11 @@ type Written = {
   translations: Partial<Record<Lang, string>> | null;
   created: string;
 };
-export type Post = Written & { group: string; kind: Kind; status: Status; helper: string; item: string };
+export type Post = Written & {
+  group: string; kind: Kind; status: Status; helper: string; item: string;
+  /** The name of its photo on the server, or anything at all while it still has to be sent. */
+  photo?: string;
+};
 export type Reply = Written & { post: string };
 
 /** Something this device still has to tell the server. */

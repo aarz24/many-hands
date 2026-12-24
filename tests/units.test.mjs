@@ -13,6 +13,8 @@ const read = (path) => JSON.parse(readFileSync(new URL(`../src/${path}`, import.
 const languages = read('i18n/languages.json').map(({ code }) => code);
 const holes = (text) => (text.match(/\{\w+\}/g) ?? []).sort();
 
+const SAME = ['fr.photo', 'tl.camera', 'tl.gallery']; // these really are the same word there
+
 test('every language has every sentence, with the same blanks to fill in', () => {
   const english = read('i18n/en.json');
   for (const code of languages) {
@@ -21,7 +23,7 @@ test('every language has every sentence, with the same blanks to fill in', () =>
     for (const key of Object.keys(english)) {
       assert.ok(words[key].trim(), `${code}.${key} is empty`);
       assert.deepEqual(holes(words[key]), holes(english[key]), `${code}.${key}`);
-      if (code !== 'en') assert.ok(words[key] !== english[key] || key === 'code', `${code}.${key} is still in English`);
+      if (code !== 'en') assert.ok(words[key] !== english[key] || key === 'code' || SAME.includes(`${code}.${key}`), `${code}.${key} is still in English`);
     }
   }
 });

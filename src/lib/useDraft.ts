@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useStore } from '@/lib/store';
 import { asQuestion, punctuate } from '@/lib/punctuate.mjs';
 import { useDictation } from '@/lib/speech';
@@ -9,7 +9,13 @@ const join = (before: string, words: string) => [before.trimEnd(), words.trim()]
 /** Text that can be typed, spoken, or a bit of both. */
 export function useDraft(kind: 'need' | 'offer' | 'reply') {
   const lang = useStore((state) => state.lang);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(() => { const { draft } = useStore.getState(); return draft?.kind === kind ? draft.text : ''; });
+  useEffect(() => {
+    if (kind === 'reply') return;
+    const forget = () => useStore.setState({ draft: null });
+    forget();
+    return forget;
+  }, [kind]);
   const [spoken, setSpoken] = useState(false);
   const [unasked, setUnasked] = useState(''); // the words as they were before a tap made them a question
   const before = useRef(''); // what was there before the words being spoken now

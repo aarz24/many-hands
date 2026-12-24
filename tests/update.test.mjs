@@ -29,7 +29,7 @@ test('Indonesian messages from before get the better translation, and nothing el
   await admin.collection('replies').update(reply.id, { translations: { en: 'You can borrow me', es: 'viejo' } });
   await admin.collection('posts').update(ladder.id, { translations: { en: 'kept', id: 'kept' } });
   await server.stop({ keepData: true });
-  execFileSync(await ensurePocketBase(root), ['migrate', 'down', '1', '--dir', server.dataDir, '--migrationsDir', join(root, 'server/migrations')], { input: 'y\n' });
+  execFileSync(await ensurePocketBase(root), ['migrate', 'down', '2', '--dir', server.dataDir, '--migrationsDir', join(root, 'server/migrations')], { input: 'y\n' });
 
   server = await startServer({}, server.dataDir);
   sari.pb.baseURL = server.url;

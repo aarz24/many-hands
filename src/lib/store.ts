@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import { create } from 'zustand';
 import { deviceLanguage, type Lang } from '@/i18n';
-import type { Group, Job, Member, Post, Reply } from './types';
+import type { Group, Job, Kind, Member, Post, Reply } from './types';
 
 export type Session = { server: string; token: string; member: string };
 
@@ -16,11 +16,13 @@ export type Saved = {
   posts: Record<string, Post>;
   replies: Record<string, Reply>;
   outbox: Job[];
+  /** What someone was writing when they opened the camera: a phone short of memory may close the app behind it. */
+  draft: { kind: Kind; text: string } | null;
 };
 
 type State = Saved & { ready: boolean; online: boolean };
 
-export const nobody = { session: null, group: null, members: {}, posts: {}, replies: {}, outbox: [] } satisfies Partial<Saved>;
+export const nobody = { session: null, group: null, members: {}, posts: {}, replies: {}, outbox: [], draft: null } satisfies Partial<Saved>;
 
 export const useStore = create<State>(() => ({ lang: deviceLanguage(), readAloud: false, ...nobody, ready: false, online: true }));
 
@@ -36,7 +38,7 @@ export async function loadStore() {
   useStore.setState({ ...saved, ready: true });
 }
 
-const KEEP = ['lang', 'readAloud', 'session', 'group', 'members', 'posts', 'replies', 'outbox'] as const;
+const KEEP = ['lang', 'readAloud', 'session', 'group', 'members', 'posts', 'replies', 'outbox', 'draft'] as const;
 
 function save() {
   const state = useStore.getState();
@@ -48,6 +50,6 @@ useStore.subscribe((state, before) => {
   if (!before.ready || KEEP.every((key) => state[key] === before[key])) return;
   clearTimeout(timer);
   // Things only this device knows are saved at once. The rest can wait a moment.
-  if (state.outbox !== before.outbox || state.session !== before.session || state.lang !== before.lang) save();
+  if (state.outbox !== before.outbox || state.session !== before.session || state.lang !== before.lang || state.draft !== before.draft) save();
   else timer = setTimeout(save, 400);
 });

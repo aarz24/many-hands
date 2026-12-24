@@ -3,15 +3,17 @@ import { type ComponentRef, useEffect, useMemo, useRef } from 'react';
 import { Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Quiet, RoundButton } from '@/components/Button';
-import { Hand, Icon } from '@/components/Icon';
+import { Hand } from '@/components/Icon';
 import { Input } from '@/components/Input';
 import { ListenButton } from '@/components/ListenButton';
 import { Logo } from '@/components/Logo';
 import { Match } from '@/components/Match';
 import { BackButton, goBack, Page } from '@/components/Page';
+import { Photo } from '@/components/Photo';
 import { QuestionButton } from '@/components/QuestionButton';
 import { ReplyBubble } from '@/components/ReplyBubble';
 import { Txt } from '@/components/Txt';
+import { Waiting } from '@/components/Waiting';
 import { language } from '@/i18n';
 import { boardPosts, postReplies } from '@/lib/board';
 import { ask } from '@/lib/notice';
@@ -114,12 +116,8 @@ function Conversation({ post, me }: { post: Post & Delivery; me: string }) {
                 tone={tone}
               />
             )}
-            {post.delivery === 'waiting' && (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Icon name="noSignal" size={20} tone={tone} />
-                <Txt size={16} tone={tone}>{t('waiting')}</Txt>
-              </View>
-            )}
+            {post.delivery === 'waiting' && <Waiting tone={tone} size={16} />}
+            {!done && <Photo post={post} tone={tone} show="whole" style={{ marginTop: 6 }} />}
             {post.status === 'open' && !mine && (
               <Button
                 label={t(post.kind === 'need' ? 'iCanHelp' : 'yesPlease')}
@@ -156,6 +154,7 @@ function Conversation({ post, me }: { post: Post & Delivery; me: string }) {
             </View>
           </View>
         )}
+        {done && <Photo post={post} tone={color.quiet} show="whole" style={{ margin: 22, marginBottom: 0 }} />}
 
         {/* Once people are talking, the conversation comes first. */}
         {!replies.length && extras}

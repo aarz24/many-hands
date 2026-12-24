@@ -4,7 +4,7 @@
 
 ![Two phones side by side. Sari sees the board in Indonesian and Ben sees the same board in English.](docs/stage.png)
 
-Many Hands is a noticeboard for a building, a street, a food bank or a repair café. You say what you need, or what you can offer, by speaking or typing. Everyone else reads or hears it in their own language, with the original words one tap away.
+Many Hands is a noticeboard for a building, a street, a food bank or a repair café. You say what you need, or what you can offer, by speaking or typing. Everyone else reads or hears it in their own language, with the original words one tap away. You can add a photo, which needs no translation at all.
 
 There is no price field, because nothing is for sale. There are no ratings, points, profiles, maps, ads or trackers either. It asks for a first name, or any name you like, and nothing else.
 
@@ -75,11 +75,12 @@ It notices what changed and builds the app again by itself.
 | As Ben, tap **I can help** at the bottom: *"I have a ladder you can borrow."* Then **Put it on the board**. | Ben offers a ladder, and sees at once that Ana needs one on Saturday. Ana asked in Spanish. That is one ladder nobody has to buy. |
 | Press **Cut signal** above Sari's phone, post *"Saya butuh tumpangan ke puskesmas hari Jumat."*, then press **Reconnect**. | Lost your signal in the stairwell? It waits, then sends itself once. |
 | Change Ben's language in the menu above the phone. | Nine languages, including ones that read from right to left. |
+| Scan the code with your own phone, join, and post something broken, with a photo of it. | Not sure what it's called? Show it. A photo needs no translation. |
 | Ask the audience to scan the code. | Join in your own language. |
 
 These sentences were checked with the free translator. It is good, not perfect, so try any new sentence before you say it on stage. One sentence at a time works best when you speak. If the button **Ini pertanyaan?** ("Is this a question?") appears, the app wasn't sure what you meant: tap it if you asked something.
 
-If you refresh by accident, the group is still there. **New group** starts clean.
+If you refresh by accident, the group is still there. Anyone who scans the code can post words and photos, and they show up on your screen. **New group** gives you an empty board with a new code.
 
 ## Put it on real phones
 
@@ -117,17 +118,18 @@ ANTHROPIC_API_KEY=your-key
 npm run check:ai
 ```
 
-This is a trade-off. With a key, every message is sent to Anthropic, which keeps it for 30 days. Tell your group before you turn it on.
+This is a trade-off. With a key, every message is sent to Anthropic, which keeps it for 30 days. Photos are never sent there. Tell your group before you turn it on.
 
 ## What it knows about people
 
 | | |
 | --- | --- |
-| **Stored** | The name you chose, your language, your posts and replies. All of it sits in one folder, `data/`, on the computer that runs the group. |
+| **Stored** | The name you chose, your language, your posts, photos and replies. All of it sits in one folder, `data/`, on the computer that runs the group. |
 | **Never asked for** | Legal name, phone number, email, address, location. |
 | **Deleted by itself** | Finished posts after 30 days, all others after 60. |
 | **Deleted when you leave** | Everything you wrote, at once. |
 | **Who can read it** | People in the group. Whoever runs the server could read it too, as with any server. |
+| **Your photos** | Your phone makes a small copy and sends only that. The copy leaves out what cameras hide in a photo, such as where and when it was taken. What the picture itself shows, everyone in the group can see. |
 | **Your voice** | The app never records or stores sound. Turning speech into text is done by your phone or browser. Chrome sends the sound to Google to do that; Safari may send it to Apple. Typing avoids this. |
 
 ## Make it fit another event
@@ -156,12 +158,13 @@ phone or browser ── posts, replies ──▶ PocketBase (one file, stores ev
 - English has traps of its own, and every translation passes through it: "my fan died" became "my admirers passed away". `server/translator/household.mjs` swaps such words for clearer ones before the English goes on to the next language. Nobody sees that wording.
 - A need and an offer find each other on the phone itself, so nothing extra is sent or stored. `src/lib/match.ts` compares the English versions, whatever the two were written in. It knows common things by several names, and takes any other thing by its own name. It can miss one or be wrong, so it only shows you what the neighbour wrote, never that it fits.
 - With no signal, the app opens and works from what it last saw. Anything you do waits, and is sent exactly once.
+- Before a photo goes anywhere, the phone draws it again at 1280 pixels or less. That turns 5 MB into about 200 KB. It waits for signal together with its post. Photos you have seen stay on your phone, so you can look at them with no signal, and are deleted there when the post is.
 - The app is Expo and React Native, so the same code makes the website, the iPhone app and the Android app. So far only the website has been tried by hand. The other two compile, but still need a run on real phones.
 
 | Folder | What is in it |
 | --- | --- |
 | `src/app` | The screens, and `/stage` |
-| `src/lib` | Offline sending, live updates, voice |
+| `src/lib` | Offline sending, live updates, voice, photos |
 | `src/i18n` | All the words, one file per language |
 | `src/packs` | The swappable feature |
 | `server` | Rules about who can see what, and the translator |
@@ -176,11 +179,11 @@ npm test
 npm run test:e2e
 ```
 
-The first tests the server, the translations and the words. The second drives the real app in a browser: two people without a shared language, lost signal, blocked connections, voice, leaving. It needs `npm run build` first, and `npx playwright install chromium` once.
+The first tests the server, the translations and the words. The second drives the real app in a browser: two people without a shared language, lost signal, blocked connections, voice, photos, leaving. It needs `npm run build` first, and `npx playwright install chromium` once.
 
 ## What it can't do yet
 
-- **Remove someone.** Anyone with the code can join, and nobody can take them out again. Share the code the way you would share a front door key.
+- **Remove someone, or what they post.** Anyone with the code can join, and nobody can take them out again. Words and photos can only be deleted by whoever posted them. Share the code the way you would share a front door key.
 - **Notify you** when the app is closed.
 - **Be in two groups** on the same phone.
 - **Translate perfectly.** For anything medical, legal or about money, find a person.
