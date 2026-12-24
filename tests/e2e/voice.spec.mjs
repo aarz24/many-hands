@@ -152,7 +152,7 @@ test('finds the Indonesian voice on phones that use its old code', async ({ phon
   const { page } = await phone({ name: 'Sari', lang: 'id', setup: fakeSpeech });
   await expect(page.getByTestId('post')).toContainText('tangga');
   await page.getByRole('button', { name: 'Dengarkan' }).click();
-  await expect.poll(() => page.evaluate(() => window.said)).toEqual([['id-ID', 'Aku butuh tangga untuk hari Sabtu.']]);
+  await expect.poll(() => page.evaluate(() => window.said)).toEqual([['id-ID', 'Saya butuh tangga untuk hari Sabtu.']]);
 });
 
 test('new posts are read aloud when you ask for that', async ({ phone, host }) => {

@@ -62,6 +62,13 @@ const REWORD = [
   [word('magic com|magic jar|penanak nasi'), 'rice cooker'],
   [word('lemari es'), 'kulkas'],
   [word('kompor listrik'), 'electric stove'],
+  [word('teko listrik'), 'ketel listrik'],
+  [word('mesin potong rumput'), 'mesin pemotong rumput'],
+  [word('(?:boks|box) bayi'), 'tempat tidur bayi'],
+  [word('kereta (?:dorong )?bayi'), 'stroller'], // "a baby train"
+  [/(?<!\p{L})([Ss])op(?!\p{L})/gu, '$1up'], // soup, but not an SOP
+  [word('aki(?= (?:mobil|motor)(?!\\p{L}))'), 'baterai'],
+  [word('(?<=(?:aki|baterai)(?: \\p{L}+){0,2} )soak'), 'mati'],
   [word('anak anak'), 'anak-anak'],
 
   // Spoken verbs it doesn't know, and one it takes for "between".
@@ -70,6 +77,9 @@ const REWORD = [
   [word('minjem|pinjem'), 'pinjam'],
   [word('tem[ae]nin|nemenin'), 'menemani'],
   [word('siram'), 'menyiram'],
+  [word('(?<=(?:bisa|biasa|mau|tolong|bantu) )(?:nge)?servi[sc]e?'), 'memperbaiki'], // "I can serve the sewing machine"
+  [word('(?:meng)?angkat barang'), 'angkat barang-barang'], // "I can help pick up Sunday"
+  [word('(?<=ke (?:\\p{L}+ ){1,3})naik(?= (?:mobil|motor|sepeda|bus|kereta|angkot)(?!\\p{L}))'), 'dengan'], // "the car ride station"
   [word('(?:meng)?antar[- ](?:men)?jemput'), 'mengantar dan menjemput'],
   [word('(?<=dan menjemput )anak sekolah'), 'anak-anak sekolah'], // "a schoolboy"
   [word(`(?<=dan menjemput ${KIN} )sekolah`), 'ke sekolah'],
@@ -171,6 +181,11 @@ const REPLYING = [[word('(?<=rumah )(?:ibu|bapak|kakak|mbak|mas)(?= (?:ya|besok|
 
 // Only in a post that asks for something, or in a question.
 const ASKING = [
+  // Who needs it? Left out, it became "you want to borrow a ladder" and "it took 20 seats".
+  [word('^(?:butuh|perlu)(?= (?!(?:waktu|berapa|ke|(?:me|ber)\\p{L}{3,})(?!\\p{L}))(?!.*\\?$))'), 'saya butuh'],
+  [word('^perlu(?= (?:ke|(?:me|ber)\\p{L}{3,})(?!\\p{L})(?!.*\\?$))'), 'saya perlu'],
+  [word('^(?:cari|nyari|mencari)(?= (?!.*\\?$))'), 'saya mencari'],
+  [word('^(?:mau|ingin|pengen) (?:pinjam|meminjam)(?= (?!.*\\?$))'), 'saya mau pinjam'],
   [word(`^(?:bisa|boleh)(?:kah)? (?:${ME} )?(?:pinjam|meminjam)(nya)?`), (all, it = '') => `bolehkah saya meminjam${it}`], // "can you borrow"
   [word('mengantar(?= ke (?:rumah sakit|rs|puskesmas|klinik|dokter|bidan|ugd|igd)(?!\\p{L}))'), 'mengantar kami'],
   [word('meminjamkan(?= (?:sebentar|dulu|untuk|buat|besok|nanti|hari|malam|sampai|ke|kepada|dong|ya)(?!\\p{L})|[?.!,]|$)'), 'meminjamkan satu'], // lend what?

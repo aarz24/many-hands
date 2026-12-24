@@ -70,6 +70,38 @@ test('what people really said on a phone means the same in English', async () =>
   assert.equal(brokenItem(await english('layar HP aku pecah'), 'id'), 'phone'); // was "HP screen I broke"
 });
 
+test('things at home keep their meaning, both ways', async () => {
+  const inIndonesian = async (text) => (await translator.translate({ text, from: 'en', to: ['id'], kind: 'offer' })).id;
+  // Before: a spare admirer, admirers who passed away, scrap metal, a training course in power,
+  // someone to watch the children like a film, and a hand that moves a sofa.
+  for (const [said, right, wrong] of [
+    ['I have a spare fan. You can borrow it.', /^Saya punya kipas angin cadangan\./, /penggemar|fans/i],
+    ['My fan died. Does anyone have a spare one tonight?', /^Kipas angin saya mati\./, /penggemar|fans|meninggal/i],
+    ['My iron is broken.', /^Setrika saya rusak\./, /besi/i],
+    ['Can anyone lend me a power drill?', /bor listrik/, /latihan/i],
+    ['I can watch your kids on Wednesday.', /menjaga/, /menonton/i],
+    ['I need a hand moving a sofa.', /bantuan/, /tangan/i],
+    ["I'm a big fan of soup.", /penggemar/, /kipas/i],
+  ]) {
+    const out = await inIndonesian(said);
+    assert.match(out, right, said);
+    assert.doesNotMatch(out, wrong, said);
+  }
+  for (const [said, means, kind = 'offer'] of [
+    ['Saya bisa bantu angkat barang hari Minggu.', /\blift things\b.*\bSunday\b/],
+    ['Besok saya ke stasiun naik mobil, ada yang mau ikut?', /\bto the station by car\b/],
+    ['Saya bisa servis mesin jahit.', /\b(fix|repair)\b.*\bsewing machine\b/],
+    ['Saya punya mesin potong rumput, bisa dipinjam.', /\blawn ?mower\b/],
+    ['Butuh 20 kursi untuk acara hari Sabtu.', /^I need 20 /, 'need'],
+    ['Mau pinjam tangga besok.', /^I want to borrow a ladder\b/, 'need'],
+    ['Butuh berapa kursi?', /^How many\b.*\?$/, 'reply'],
+  ]) assert.match(await english(said, kind), means, said);
+  // English readers see what was said, not the wording made for the next model.
+  const { en, es } = await translator.translate({ text: 'Kipas angin saya mati.', from: 'id', to: ['en', 'es'], kind: 'need' });
+  assert.equal(en, 'My fan is dead.');
+  assert.match(es, /ventilador/);
+});
+
 test('machines die and will not turn on, and only they get a repair card', async () => {
   for (const [heard, meant, item] of [
     ['kompor gas saya tidak nyala ada yang bisa cek', "My gas stove won't turn on. Can anyone check it?", 'washing_machine'],

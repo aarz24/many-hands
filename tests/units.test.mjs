@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { Readable } from 'node:stream';
 import { test } from 'node:test';
 import { count, rows } from '../scripts/import-repair-data.mjs';
+import { clearer } from '../server/translator/household.mjs';
 import { boardPosts, parseInvite, postReplies, showCode } from '../src/lib/board.ts';
 import { asQuestion, punctuate } from '../src/lib/punctuate.mjs';
 import { brokenItem, ITEM_KEYS } from '../src/packs/repair/detect.mjs';
@@ -66,6 +67,25 @@ test('recognises what is broken, and stays quiet otherwise', () => {
     'I need a ladder for Saturday.', 'Can I borrow a kettle?', 'I have soup for four people tonight.', 'Someone to watch my dog',
     'Call my phone when you arrive', 'My arm is broken and I need a lift', '', undefined,
   ]) assert.equal(brokenItem(text), '', String(text));
+});
+
+test('English words with two meanings are made clear, and all others are left alone', () => {
+  for (const [said, clear] of Object.entries({
+    'My fan died.': 'My electric fan stopped working.',
+    'I have a fan.': 'I have an electric fan.',
+    'My iron is broken.': 'My electric iron is broken.',
+    'I have two torches.': 'I have two flashlights.',
+    'Can someone watch my two kids?': 'Can someone look after my two kids?',
+    'I can walk your dog.': 'I can take your dog for a walk.',
+    'I need a hand moving a sofa.': 'I need help moving a sofa.',
+    'I need a hand with the sofa.': 'I need help with the sofa.',
+    'My toilet is blocked.': 'My toilet is clogged.',
+    'Can I borrow a power drill?': 'Can I borrow an electric drill?',
+  })) assert.equal(clearer(said), clear);
+  for (const text of [
+    "I'm a big fan of soup.", 'Football fans are welcome.', 'We have an iron gate to paint.', 'Can you iron my shirts?', 'Tap on the window.', 'Mind the step.',
+    'Watch out for the dog.', 'I need a watch for my son.', 'My hand hurts.', 'I need a hand saw.', 'Our neighbour died last week.', 'My cat is dead.', 'He blocked my number.',
+  ]) assert.equal(clearer(text), text);
 });
 
 test('invites work as links, codes, and codes with spaces and dashes', () => {

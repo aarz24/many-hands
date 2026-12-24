@@ -13,6 +13,7 @@ import { dirname, join } from 'node:path';
 import { Worker } from 'node:worker_threads';
 import { gunzipSync } from 'node:zlib';
 import { punctuate } from '../../src/lib/punctuate.mjs';
+import { atHome, clearer } from './household.mjs';
 import { fromIndonesian } from './indonesian.mjs';
 
 const BUCKET = 'https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data';
@@ -183,11 +184,11 @@ export async function createLocalTranslator({ cacheDir, onLanguage = () => {} })
       const left = to.filter((lang) => lang !== 'en' && lang !== from);
       // English says "they" for one person nobody described. Passed on, it would become several people.
       const isOne = from === 'id' && left.length && /\bthe(y|m|irs?)\b/i.test(english);
-      const passedOn = isOne ? await fromIndonesian(source, kind, translated, 'he') : english;
+      const passedOn = clearer(isOne ? await fromIndonesian(source, kind, translated, 'he') : english);
       await Promise.all(Array.from({ length: LANES }, async () => {
         for (let lang; (lang = left.shift()); ) {
           if (!(await supports(lang))) out[lang] = '';
-          else if (await isReady(lang)) await run(`en-${lang}`, passedOn).then((text) => { out[lang] = text; }, report);
+          else if (await isReady(lang)) await run(`en-${lang}`, passedOn).then((text) => { out[lang] = atHome(text, passedOn, lang); }, report);
         }
       }));
       return out;
