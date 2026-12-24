@@ -61,6 +61,8 @@ function Conversation({ post, me }: { post: Post & Delivery; me: string }) {
   const matches = useMatches(post);
   const draft = useDraft('reply');
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const inSight = useRef(0); // how much of the page fits on the screen
+  const talkEnds = useRef(0); // how far down the last reply ends
 
   const mine = post.author === me;
   const helping = post.helper === me;
@@ -79,7 +81,7 @@ function Conversation({ post, me }: { post: Post & Delivery; me: string }) {
     if (!draft.text.trim()) return;
     addReply(post.id, draft.text);
     draft.type('');
-    setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 50);
+    setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, talkEnds.current - inSight.current), animated: true }), 50);
   }
 
   async function remove() {
@@ -88,6 +90,9 @@ function Conversation({ post, me }: { post: Post & Delivery; me: string }) {
     deletePost(post.id);
   }
 
+  // Once people are talking, the conversation comes first and the rest makes room.
+  const talking = replies.length > 0;
+  const photoFirst = !talking && !done;
   const extras = !done && (
     <>
       <PostExtra post={post} />
@@ -96,7 +101,13 @@ function Conversation({ post, me }: { post: Post & Delivery; me: string }) {
   );
   return (
     <Page fill={color[look]}>
-      <ScrollView ref={scroll} style={{ backgroundColor: color.ground }} contentContainerStyle={{ paddingBottom: 20 }} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        ref={scroll}
+        onLayout={({ nativeEvent }) => { inSight.current = nativeEvent.layout.height; }}
+        style={{ backgroundColor: color.ground }}
+        contentContainerStyle={{ paddingBottom: 20 }}
+        keyboardShouldPersistTaps="handled"
+      >
         <View style={{ backgroundColor: color[look], padding: 10, paddingBottom: 22, borderBottomLeftRadius: 32, borderBottomRightRadius: 32 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <BackButton tone={tone} />
@@ -117,7 +128,7 @@ function Conversation({ post, me }: { post: Post & Delivery; me: string }) {
               />
             )}
             {post.delivery === 'waiting' && <Waiting tone={tone} size={16} />}
-            {!done && <Photo post={post} tone={tone} show="whole" style={{ marginTop: 6 }} />}
+            {photoFirst && <Photo post={post} tone={tone} show="whole" style={{ marginTop: 6 }} />}
             {post.status === 'open' && !mine && (
               <Button
                 label={t(post.kind === 'need' ? 'iCanHelp' : 'yesPlease')}
@@ -154,14 +165,13 @@ function Conversation({ post, me }: { post: Post & Delivery; me: string }) {
             </View>
           </View>
         )}
-        {done && <Photo post={post} tone={color.quiet} show="whole" style={{ margin: 22, marginBottom: 0 }} />}
 
-        {/* Once people are talking, the conversation comes first. */}
-        {!replies.length && extras}
-        <View style={{ padding: 12, gap: 10 }}>
+        {!talking && extras}
+        <View style={{ padding: 12, gap: 10 }} onLayout={({ nativeEvent: { layout } }) => { talkEnds.current = layout.y + layout.height; }}>
           {replies.map((reply) => <ReplyBubble key={reply.id} reply={reply} mine={reply.author === me} />)}
         </View>
-        {replies.length > 0 && extras}
+        {!photoFirst && <Photo post={post} tone={color.quiet} show="whole" style={{ marginHorizontal: 12, marginTop: 6, marginBottom: 6 }} />}
+        {talking && extras}
         {mine && <View style={{ alignItems: 'center' }}><Quiet label={t('delete')} onPress={() => void remove()} /></View>}
       </ScrollView>
 

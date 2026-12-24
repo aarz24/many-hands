@@ -109,6 +109,25 @@ test('a post with a photo whose answer got lost is not sent twice', async ({ pho
   expect(await host.pb.collection('posts').getFullList()).toHaveLength(1);
 });
 
+test('an answer is in sight, however tall the photo is', async ({ phone, host }) => {
+  const { page } = await phone({ name: 'Sari' });
+  await page.setViewportSize({ width: 360, height: 640 });
+  await ask(page, 'My fan is broken', await fromCamera(page, 800, 600));
+  const posts = () => host.pb.collection('posts').getFullList();
+  await expect.poll(posts).toHaveLength(1);
+  const [post] = await posts();
+  await host.act(post, 'help');
+  await host.reply(post, 'I can fix it tomorrow.');
+
+  await page.getByRole('link', { name: 'My fan is broken' }).click();
+  await expect(page.getByText('I can fix it tomorrow.')).toBeInViewport({ ratio: 1 });
+  await page.getByRole('textbox', { name: 'Write a reply' }).fill('Thank you!');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.getByText('Thank you!')).toBeInViewport({ ratio: 1 });
+  await expect(page.getByTestId('repair')).toBeAttached(); // further down, like the photo
+  await expect(photos(page)).toBeAttached();
+});
+
 test('photos leave the phone when their post goes, and when its owner leaves', async ({ phone, host }) => {
   const { page, me } = await phone({ name: 'Ben' });
   const file = () => new File([tiny], 'photo.jpg', { type: 'image/jpeg' });
