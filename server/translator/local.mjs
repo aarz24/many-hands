@@ -12,7 +12,7 @@ import { availableParallelism, totalmem } from 'node:os';
 import { dirname, join } from 'node:path';
 import { Worker } from 'node:worker_threads';
 import { gunzipSync } from 'node:zlib';
-import { markQuestions } from '../../src/lib/punctuate.mjs';
+import { punctuate } from '../../src/lib/punctuate.mjs';
 
 const BUCKET = 'https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data';
 
@@ -50,6 +50,12 @@ function startEngine(workerData) {
   worker.unref();
   return engine;
 }
+
+// Indonesian verbs have no tense, and its model likes to guess the past: "My sewing machine
+// was broken." Someone who asks for help and doesn't say when means now.
+const WHEN = /\b(kemarin|tadi|semalam|dulu|lalu|waktu|ketika|saat|pas|setiap|tiap|sempat|pernah|sebelumnya)\b/i;
+const WAS = /\b(I was|was|were)(?= (broken|stuck|jammed|torn|cracked|leaking|leaked|dead|sick|in the hospital)([.,;!?]|$| (and|again|now|in|on|at)\b))/g;
+const IS = { 'I was': 'I am', was: 'is', were: 'are' };
 
 const directions = (lang) => [`${lang}-en`, `en-${lang}`];
 const report = (error) => console.error(`[translator] ${error.message}`);
@@ -165,7 +171,7 @@ export async function createLocalTranslator({ cacheDir, onLanguage = () => {} })
      * included. '' is a language that has no free model. One that is still being
      * downloaded, or that failed, is left out so it doesn't hold up the others.
      */
-    async translate({ text, from, to }) {
+    async translate({ text, from, to, kind }) {
       if (!(await supports(from))) return Object.fromEntries(to.map((lang) => [lang, '']));
       const isReady = async (lang) => {
         const here = await isHere(lang);
@@ -175,8 +181,9 @@ export async function createLocalTranslator({ cacheDir, onLanguage = () => {} })
       if (!(await isReady(from))) return {};
 
       // Without its question mark, "can anyone help" gets read as "someone can help".
-      const source = markQuestions(text, from);
-      const english = from === 'en' ? source : await run(`${from}-en`, source);
+      const source = punctuate(text, from, kind);
+      let english = from === 'en' ? source : await run(`${from}-en`, source);
+      if (from === 'id' && kind === 'need' && !WHEN.test(source)) english = english.replace(WAS, (was) => IS[was]);
       const out = from === 'en' ? {} : { en: english };
       const left = to.filter((lang) => lang !== 'en' && lang !== from);
       await Promise.all(Array.from({ length: LANES }, async () => {

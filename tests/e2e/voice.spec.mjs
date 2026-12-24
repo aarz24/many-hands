@@ -38,6 +38,21 @@ test('speak instead of typing, in your own language', async ({ phone, host }) =>
   await expect.poll(async () => (await host.pb.collection('posts').getFullList()).map((post) => [post.lang, post.body])).toEqual([['es', written]]);
 });
 
+test('an Indonesian question heard without punctuation is read as a question', async ({ phone }) => {
+  const sari = await phone({ name: 'Sari', lang: 'id', setup: fakeSpeech });
+  const ben = await phone({ name: 'Ben' });
+  await sari.page.getByRole('button', { name: 'Saya butuh bantuan' }).click();
+  await sari.page.getByRole('button', { name: 'Bicara' }).click();
+  // Exactly what a Redmi Note 12 wrote down.
+  await sari.page.evaluate(() => window.heard[0].words('mesin jahit aku rusak Ada yang bisa bantu membetulkannya', true));
+  await expect(sari.page.getByRole('textbox')).toHaveValue('Mesin jahit aku rusak. Ada yang bisa bantu membetulkannya?');
+  await sari.page.getByRole('button', { name: 'Pasang di papan' }).click();
+  const post = ben.page.getByTestId('post');
+  await expect(post).toContainText(/My sewing machine is broken\. Can any(one|body) help (fix|repair) it\?/i);
+  await post.getByRole('button', { name: 'I can help' }).click();
+  await expect(ben.page.getByTestId('repair')).toContainText('Sewing machine');
+});
+
 test('a blocked microphone is explained', async ({ phone }) => {
   const { page } = await phone({ setup: fakeSpeech });
   await page.getByRole('button', { name: 'I can help' }).click();

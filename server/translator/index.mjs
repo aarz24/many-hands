@@ -75,7 +75,8 @@ async function handle({ collection, id, groupId }) {
   const to = [...new Set(wanted)].filter((lang) => lang !== record.lang && !(lang in have));
   if (!to.length && record.translations) return;
 
-  const added = to.length ? await translate({ text: record.body, from: record.lang, to, context: parent?.body }) : {};
+  const job = { text: record.body, from: record.lang, to, kind: parent ? 'reply' : record.kind, context: parent?.body };
+  const added = to.length ? await translate(job) : {};
   const translations = { ...have, ...added };
   // When everyone reads the same language there is nothing to translate, but the
   // message still gets looked at once, for the repair feature.

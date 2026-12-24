@@ -21,7 +21,7 @@ export default function New() {
   const kind: Kind = useLocalSearchParams<{ kind: Kind }>().kind === 'offer' ? 'offer' : 'need';
   const session = useStore((state) => state.session);
   const lang = useStore((state) => state.lang);
-  const { text, type, listening, speak } = useDraft();
+  const { text, type, listening, speak } = useDraft(kind);
   if (!session) return <Redirect href="/" />;
 
   const tone = on[kind];

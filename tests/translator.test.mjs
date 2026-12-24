@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { createLocalTranslator } from '../server/translator/local.mjs';
+import { brokenItem } from '../src/packs/repair/detect.mjs';
 
 const models = fileURLToPath(new URL('../data/models', import.meta.url));
 const temporary = [];
@@ -47,10 +48,26 @@ test('many languages in a row do not wear it out', async () => {
   }
 });
 
-test('a question typed without a question mark is still a question', async () => {
-  const english = async (text) => (await translator.translate({ text, from: 'id', to: ['en'] })).en;
-  assert.match(await english('mesin jahit saya rusak ada yang bisa bantu memperbaikinya'), /sewing machine.*\. can any(one|body) help .*\?$/i);
-  assert.match(await english('tidak ada yang bisa bantu'), /^no(body| one) can help\.?$/i); // and the opposite stays the opposite
+const english = async (text, kind = 'need') => (await translator.translate({ text, from: 'id', to: ['en'], kind })).en;
+
+test('Indonesian without punctuation means the same in English', async () => {
+  // Word for word what Chrome and a real phone made of two spoken sentences.
+  const question = await english('Ada yang bisa bantu memperbaiki mesin jahit saya yang rusak');
+  const two = await english('mesin jahit aku rusak Ada yang bisa bantu membetulkannya');
+  assert.match(question, /^can any(one|body) help (repair|fix) my broken sewing machine\?$/i);
+  assert.match(two, /^my sewing machine is broken\. can any(one|body) help (repair|fix) it\?$/i);
+  for (const text of [question, two]) assert.equal(brokenItem(text, 'id'), 'sewing_machine');
+
+  assert.match(await english('Saya butuh tangga untuk hari Sabtu'), /^I need a ladder for Saturday\.?$/i);
+  assert.match(await english('tidak ada yang bisa bantu', 'reply'), /^no(body| one) can help\.?$/i); // the opposite stays the opposite
+  assert.equal(brokenItem(await english('layar HP aku pecah'), 'id'), 'phone'); // was "HP screen I broke"
+});
+
+test('what is broken now is not told as something from the past', async () => {
+  assert.match(await english('Mesin jahit saya rusak.'), /sewing machine is broken/i);
+  assert.match(await english('saya terjebak di lift ada yang bisa bantu'), /^I am stuck in the (elevator|lift)\. can any(one|body) help\?$/i);
+  assert.match(await english('Kemarin mesin jahit saya rusak.'), /yesterday.*(was broken|broke)/i);
+  assert.match(await english('Mesin jahit saya rusak, tapi sudah diperbaiki.', 'reply'), /was broken, but/i);
 });
 
 test('a language that cannot be downloaded does not hold up the others', async () => {

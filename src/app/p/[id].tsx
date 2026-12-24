@@ -54,7 +54,7 @@ function Conversation({ post, me }: { post: Post & Delivery; me: string }) {
   const replies = useMemo(() => postReplies(allReplies, outbox, post.id), [allReplies, outbox, post.id]);
   const message = useMessage(post);
   const helperLine = useHelperLine(post);
-  const draft = useDraft();
+  const draft = useDraft('reply');
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const mine = post.author === me;
