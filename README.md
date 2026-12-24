@@ -2,17 +2,17 @@
 
 **Ask a neighbour. Help a neighbour. Everyone in their own language.**
 
-![Two phones side by side. Sari sees the board in Indonesian and Ben sees the same board in English.](docs/stage.png)
+![Two phones side by side with the same board, in Indonesian for Sari and in English for Ben. Sari's post has a picture of a broken fan. Below it is the spare fan that Ben offers.](docs/stage.png)
 
 Many Hands is a noticeboard for a building, a street, a food bank or a repair café. You say what you need, or what you can offer, by speaking or typing. Everyone else reads or hears it in their own language, with the original words one tap away. You can add a photo, which needs no translation at all.
 
 There is no price field, because nothing is for sale. There are no ratings, points, profiles, maps, ads or trackers either. It asks for a first name, or any name you like, and nothing else.
 
-[Watch it work](docs/demo.mp4) (one minute, no sound).
+[Watch it work](docs/demo.mp4) (just over a minute, no sound).
 
 It works in Arabic, English, Filipino, French, Hindi, Indonesian, Portuguese, Spanish and Turkish. The app's name changes with the language, to words people already use for pitching in together: *Minga*, *Mutirão*, *Coup de main*, *العونة*, *श्रमदान*, *Gotong Royong*, *Bayanihan*, *İmece*.
 
-![Four screens: asking in Indonesian, the board in Hindi, a conversation in English, and a finished job in Arabic.](docs/screens.png)
+![Four screens: asking in Indonesian with a photo, the board in Hindi, a conversation in English with the chances of a repair, and a neighbour's ladder that goes with a post in Arabic.](docs/screens.png)
 
 ## Why
 
