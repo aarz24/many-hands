@@ -12,11 +12,13 @@ const SOMEONE = '(?:ada|seorang) (?:seorang )?(?:orang|anak|bayi|perempuan|cewek
 const CALL = '(?:pak|bu|kak|mas|mbak|bang|bro|sis|dik|dek)'; // how people address each other
 const THEY = '(?:dia|ia|beliau)';
 const COUNT = ['satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas', 'dua belas'];
+const DAYS = ['minggu', 'senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu'];
 const NUMBER = `(?:\\d+|${COUNT.toReversed().join('|')})`;
 
 const word = (pattern) => new RegExp(`(?<![\\p{L}\\d-])(?:${pattern})(?![\\p{L}\\d-])`, 'giu');
 const between = (before, after) => new RegExp(`(?<=(?<![\\p{L}\\d-])(?:${before}) )(?=(?:${after})(?![\\p{L}\\d-]))`, 'giu');
 const has = (text, pattern) => word(pattern).test(text);
+const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 const apply = (rules, text) => rules.reduce((all, [pattern, known]) => all.replace(pattern, known), text);
 
 // ------------------------------------------------- what the model reads instead
@@ -47,6 +49,12 @@ const POLITE = [
   [new RegExp(`^ia(?=,| (?:nanti |besok )?${ME}(?!\\p{L})| (?:betul|benar|boleh)(?!\\p{L}))`, 'iu'), 'iya'], // "yes", not "he"
 ];
 
+/** "Malam Minggu" is the night before Sunday: Saturday night. */
+function nightBefore(all, day) {
+  const before = DAYS[(DAYS.indexOf(day.toLowerCase().replace("'", '')) + 6) % 7];
+  return `${capital(before)} malam`;
+}
+
 const REWORD = [
   // Phones write "rice cooker Saya", and a capital in the middle makes the model read "I".
   [/(?<=[\p{L}\d,] )Saya\b/gu, 'saya'],
@@ -62,6 +70,9 @@ const REWORD = [
   [word('minjem|pinjem'), 'pinjam'],
   [word('tem[ae]nin|nemenin'), 'menemani'],
   [word('siram'), 'menyiram'],
+  [word('(?:meng)?antar[- ](?:men)?jemput'), 'mengantar dan menjemput'],
+  [word('(?<=dan menjemput )anak sekolah'), 'anak-anak sekolah'], // "a schoolboy"
+  [word(`(?<=dan menjemput ${KIN} )sekolah`), 'ke sekolah'],
   [word('perlu(?= tumpangan)'), 'butuh'],
   [word('(?:memperbaiki|perbaiki)(?=[?.!]|$)'), 'memperbaikinya'],
   [word('jatuh(?= dari)'), 'terjatuh'],
@@ -100,14 +111,32 @@ const REWORD = [
   [word('^ada yang(?= [^?]*$)'), 'seseorang'],
   [new RegExp(`(?<=^(?:[\\p{L}\\d-]+ ){0,4}(?!(?:apa|apakah|kalau|jika|belum|sudah|masih|memang|dan|${NOT})(?!\\p{L}))[\\p{L}\\d-]+) (?=(?:ada yang|apakah ada)(?!\\p{L}).*\\?$)`, 'giu'), ', '],
 
+  // What has just happened, and what is still to come: "my sister gave birth tomorrow".
+  [word('(?:habis|baru|selesai) (?:di)?operasi'), 'baru saja menjalani operasi'],
+  [word('habis(?= melahirkan)'), 'baru saja'],
+  [word('(?:mau|akan) ujian'), 'akan mengikuti ujian'],
+  [new RegExp(`(?<=^(?:besok |lusa )?(?:${KIN}|${ME}) )(?=(?!membutuh|memerlu|mencari|memiliki|mempunyai|menunggu|berharap|berada|bersedia)(?:(?:me|ber)\\p{L}{4,}|pindah|pulang|pergi|masak|operasi|dioperasi)(?!\\p{L}))(?=.*(?<!\\p{L})(?:besok|lusa|(?:minggu|bulan) depan)|(?<=^(?:besok|lusa) .*))`, 'iu'), 'akan '],
+  [word(`(?<=^${ME} )meminjamkan(?= (?:sampai|hingga|besok|nanti|dulu)(?!\\p{L}))`), 'akan meminjamkannya'],
+
+  // Which day. It doesn't know "lusa" at all ("I can come in the area"), so it gets "besok",
+  // and the day is put right in English.
+  [word('kemarin lusa'), 'dua hari yang lalu'],
+  [word('(?<!besok.*)lusa(?!.*besok)'), 'besok'],
+  [word('lusa'), 'the day after tomorrow'],
+  [word(`(?<!(?:${DAYS.join('|')}|${NUMBER}) )malam (${DAYS.join('|')}|jum'at)`), nightBefore], // not "jam 7 malam Minggu", which may be either
+  [word(`(?<=\\p{L} )(?<!(?:hari|pada|malam|setiap|tiap|sampai|hingga|dari|untuk|buat|sejak|dan|atau) )(${DAYS.join('|')})(?= (?:pagi|siang|sore|malam)(?!\\p{L}))`), 'pada $1'], // "I need a Sunday night"
+  [word('habis(?= (?:subuh|zuhur|dzuhur|dhuhur|asar|ashar|mag?h?rib|isya|jumatan)(?!\\p{L}))|(?<=(?:datang|sana|sini|ambil|antar|bisa|besok) )habis(?= (?:kerja|makan|sekolah)(?!\\p{L}))'), 'setelah'],
+  ...Object.entries({ ambil: 'mengambilnya', 'kembalikan|balikin': 'mengembalikannya', bawa: 'membawanya', perbaiki: 'memperbaikinya' })
+    .map(([said, known]) => [word(`(?<=^(?:besok |nanti |pada \\p{L}+ \\p{L}+ )?${ME} )(?:${said})(?=(?: (?:besok|nanti|sekarang|pada|hari|${DAYS.join('|')}|at|jam|dulu|ya)(?!\\p{L}).*)?[.!]?$)`), `akan ${known}`]),
+
   // When, and since when.
   [word(`(?<!${ME} )mati lampu`), 'listrik mati'],
   [word('dari(?= (?:tadi|kemarin|semalam|pagi|subuh|siang|sore|malam)(?!\\p{L})(?! sampai| hingga))'), 'sejak'],
-  [between('rusak|mati|padam|sakit|demam|hilang|nyala|menyala', `${NUMBER} (?:hari|minggu|bulan)`), 'selama '],
+  [between('rusak|mati|padam|sakit|demam|hilang|nyala|menyala', `${NUMBER} (?:hari|minggu|bulan)(?! (?:yang )?lalu)`), 'selama '],
   [word(`(?<!${NUMBER} )(?:(?:jam|pukul)(?: (setengah))?|(setengah)) (${NUMBER})([.:]\\d\\d)?(?: (pagi|subuh|siang|sore|malam))?(?! (?:lewat|kurang|lebih)(?!\\p{L}))`), clock],
   [/(?<!\p{L})(?:sampai|hingga) at (?=\d)/giu, 'until '],
   [/(?<=(?<!\p{L})(?:dari|antara|dan|atau|sebelum|sesudah|setelah|sekitar|kira-kira|sejak) )at (?=\d)/giu, ''],
-  [new RegExp(`(?<=(?<![\\p{L}\\d-])${ME} )(?=ke (?=.*(?:besok|lusa|nanti|sekarang|at \\d|ya$)))`, 'giu'), 'akan '], // "I'm there now"
+  [new RegExp(`(?<=(?<![\\p{L}\\d-])${ME} )(?=ke (?=.*(?:besok|lusa|nanti|sekarang|setelah|at \\d|ya$))(?!.*(?:kemarin|tadi|semalam)))`, 'giu'), 'akan '], // "I'm there now"
   [new RegExp(`(?<=^${ME} )(?=datang (?=.*(?:besok|lusa|nanti|sekarang|at \\d)))`, 'giu'), 'akan '], // "I arrived at 5"
   [word('(?:(?:lagi|sedang) )?otw'), 'on my way'],
 
@@ -117,7 +146,7 @@ const REWORD = [
     perban: 'bandage', terpal: 'tarp', 'wajan|penggorengan': 'frying pan', 'lemari (?:pakaian|baju)': 'wardrobe', lemari: 'cupboard',
   }).map(([said, thing]) => [word(`(?<=(?:punya|pinjam|meminjam|meminjamkan|angkat|mengangkat|pindahkan|memindahkan|butuh|perlu) )(?:${said})`), thing]),
   [word('(?<=(?:bersihkan|membersihkan|sapu|menyapu) )halaman(?: rumah)?'), 'yard'],
-  [word(`(?<=^${ME} bisa (?:[\\p{L}\\d-]+ )+)gratis(?=[.!]|$)`), 'secara gratis'],
+  [word(`(?<=^${ME} bisa (?:[\\p{L}\\d-]+ )+)gratis(?=(?: (?:hari|besok|lusa|nanti|setiap|tiap|malam|minggu)(?!\\p{L}))|[.!]|$)`), 'secara gratis'],
 ];
 
 // Where a sentence ends although nobody said so. Not sure enough to write it into someone's
@@ -128,6 +157,7 @@ const BREAKS = [
   // "Dia" becomes "they", and in one sentence with "a child is missing" that made it several children.
   after(`(?:${KIN}(?: [\\p{L}\\d-]+){1,5}|${SOMEONE}(?: [\\p{L}\\d-]+){1,8})(?<!cari|jaga|bantu|temani|antar|jemput|lihat|rawat)`, `(?:dia|beliau) (?:butuh|perlu|belum|${NOT}|sudah|sedang|masih|di|bisa|mau|sakit|lapar|haus|jatuh|terluka|kedinginan|sendirian|(?:me)?pakai|pake|(?:me)?nangis)(?!\\p{L})`),
   after(`${KIN}(?: [\\p{L}\\d-]+){1,5}`, 'dia (?:tukang|ahli|guru|perawat|montir|mekanik)(?!\\p{L})'),
+  after('(?:habis|baru|selesai) (?:di)?(?:operasi|melahirkan)', `(?:${NOT}|belum) (?:bisa|boleh|kuat)(?!\\p{L})`),
   after(`^${PARENT} sakit`, '(?:butuh|perlu) '),
   after(`${ME} (?:punya|ada)(?: [\\p{L}\\d-]+){1,4}`, '(?:bisa|boleh) (?:di\\p{L}|kamu )'),
   after('[\\p{L}\\d-]+ [\\p{L}\\d-]+', `nanti ${ME} |(?:terima kasih|makasih|maaf)(?: (?:banyak|ya|semua|semuanya|${CALL}))*[.!]?$`),
@@ -212,7 +242,9 @@ const PRONOUNS = {
 };
 
 const MEANT = [ // [when this was said, what the model writes, what it means]
-  ['ada yang(?!.* (?:kamu|anda|kalian))', /(?<=\banyone lend )you /i, ''],
+  ['ada yang(?!.* (?:kamu|anda|kalian))', /(?<=\banyone (?:lend|help) )you /i, ''],
+  ['sampai|hingga', /(?<=\blend it )to (?=\w+day\b)/, 'until '],
+  ['(?<!besok.*)lusa(?!.*besok)', /\btomorrow(?: (morning|afternoon|evening|night))?\b/i, (all, part) => `${all[0] === 'T' ? 'The' : 'the'} day after tomorrow${part ? (part === 'night' ? ' at night' : ` in the ${part}`) : ''}`],
   ['jahit', /(?<=\b(?:can|could|anyone) )sewing\b(?! machine)/, 'sew'],
   ['sebentar', /\bfor a while\b/, 'for a bit'],
   ['sakit', /\bthey've hurt\b/, "they're sick"],
@@ -239,7 +271,6 @@ const MEANT = [ // [when this was said, what the model writes, what it means]
 ];
 
 const SENTENCES = /(?<=[.!?…]["”')]*)(\s+)(?=["“'(]*\p{Lu})/u;
-const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /**
  * @param {string} text Indonesian with its punctuation
@@ -292,6 +323,8 @@ export async function fromIndonesian(text, kind, translate, guess) {
         .replace(/(?<!\b(?:I|we|you|he|she|it|they) )\bdidn't (?=(work|turn on|start|stop|open|close|charge)\b)/gi, "won't ")
         .replace(/\bcould(n't| not)\b/g, (all, not) => (not === ' not' ? 'cannot' : "can't"));
     }
+    // "Saya bisa datang" is a plan, not something from the past.
+    if (has(said, 'bisa') && !has(text, WHEN)) english = english.replace(/\b(?:was|were) able to\b/g, 'can').replace(/\bcould have (?=come\b)/g, 'can ');
     if (new Set(wrong).size === 1 && !has(said, 'rusak')) english = sayWhatIsWrong(english, wrong[0]);
     if (isTheirs && !guess) english = english.replace(/\blend( me| us)? (one|it)\b/, 'lend$1 theirs');
     else if (isOwned) english = english.replace(/\blend( me| us)? (?:the|his|her)\b/, 'lend$1 their');

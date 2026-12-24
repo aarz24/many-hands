@@ -112,6 +112,20 @@ test('a time stays that time', async () => {
   ]) assert.match(await english(heard, 'reply'), time);
 });
 
+test('nobody comes on the wrong day', async () => {
+  for (const [kind, heard, meant] of [
+    ['need', 'saya butuh tangga malam Minggu', 'I need a ladder on Saturday night.'], // the night before Sunday, not "Sunday night"
+    ['need', 'saya butuh tangga Minggu malam', 'I need a ladder on Sunday night.'],
+    ['reply', 'saya bisa datang malam Jumat', 'I can come on Thursday night.'],
+    ['reply', 'saya bisa datang lusa', 'I can come the day after tomorrow.'], // was "I can come in the area"
+    ['need', 'boleh pinjam sampai lusa', 'Can I borrow until the day after tomorrow?'],
+    ['reply', 'suami saya pulang besok', 'My husband will be home tomorrow.'], // was "came home tomorrow"
+    ['need', 'kakak saya melahirkan besok ada yang bisa jaga rumah', 'My older sibling will give birth tomorrow. Can anyone take care of the house?'],
+    ['reply', 'saya kembalikan minggu depan', "I'll give it back next week."],
+    ['offer', 'saya bisa memperbaiki kipas angin gratis hari Sabtu', 'I can fix the fan for free Saturday'], // the help is free, not the fan
+  ]) assert.equal(await english(heard, kind), meant);
+});
+
 test('what is broken now is not told as something from the past', async () => {
   assert.match(await english('Mesin jahit saya rusak.'), /sewing machine is broken/i);
   assert.match(await english('saya terjebak di lift ada yang bisa bantu'), /^I am stuck in the (elevator|lift)\. can any(one|body) help\?$/i);
