@@ -50,6 +50,22 @@ test('many languages in a row do not wear it out', async () => {
 
 const english = async (text, kind = 'need') => (await translator.translate({ text, from: 'id', to: ['en'], kind })).en;
 
+test('pickup roles, cancellations and conditions survive the English pivot', async () => {
+  const cases = [
+    ['Bisa jemput ibu saya di rumah sakit jam setengah delapan malam?', /Can you pick up my mother.*7:30 in the evening/, /Puedes recoger a mi madre.*7:30 de la noche/],
+    ['Bisa saya jemput kamu jam 3 sore?', /Can I pick you up/, /Puedo recogerte/],
+    ['Bisa antar ayah saya ke klinik?', /Can you take my father/, /Puedes llevar a mi padre/],
+    ['Aku bisa bantu kalau nggak hujan.', /if it doesn't rain/, /si no llueve/],
+    ['Nggak jadi, udah ada yang bantu.', /No need.*got help/, /No es necesario.*tengo ayuda/],
+    ['Gak jadi dateng besok.', /won't be coming tomorrow/, /No vendré mañana/],
+  ];
+  for (const [text, englishPattern, spanishPattern] of cases) {
+    const { en, es } = await translator.translate({ text, from: 'id', to: ['en', 'es'], kind: 'reply' });
+    assert.match(en, englishPattern);
+    assert.match(es, spanishPattern);
+  }
+});
+
 test('spoken Indonesian distinguishes a powered fan, a supporter, and returning a loan', async () => {
   assert.match(await english('Kipas anginnya masih nyala tapi nggak muter.'), /electric fan is still on but not spinning/);
   assert.match(await english('Aku penggemar berat dia, tapi kipas anginku rusak.'), /big fan of them, but my electric fan is broken/);

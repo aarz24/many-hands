@@ -62,6 +62,9 @@ const REWORD = [
   [word('gk|gak|ngga|nggak|enggak|engga|ga'), 'tidak'],
   [word('gw|gue|gua'), 'saya'],
   [word('dateng'), 'datang'],
+  [word('(?:kalau|kalo)(?= (?:tidak )?hujan\\b)'), 'jika'],
+  [word('^tidak jadi,? (?:udah|sudah) ada yang (?:bantu|membantu)(?=[.!]|$)'), 'tidak perlu lagi, saya sudah mendapatkan bantuan'],
+  [word('^(?:(?:aku|saya) )?tidak jadi datang(?= (?:besok|lusa|nanti)(?!.*\\?$))'), 'saya tidak akan datang'],
   [word('^ada tidak yang(?=.*\\?$)'), 'ada yang'],
   [word('^(hari ini|besok|lusa|nanti) bisa tidak(?=(?: (?:jam|pukul) .*)?\\?$)'), 'apakah kamu tersedia $1'],
   // Phones write "rice cooker Saya", and a capital in the middle makes the model read "I".
@@ -193,6 +196,8 @@ const REPLYING = [[word('(?<=rumah )(?:ibu|bapak|kakak|mbak|mas)(?= (?:ya|besok|
 
 // Only in a post that asks for something, or in a question.
 const ASKING = [
+  [word('^bisa(?:kah)? (?:tolong )?(?:men)?jemput(?=.*\\?$)'), 'bisakah kamu menjemput'],
+  [word('^bisa(?:kah)? (?:tolong )?mengantar(?=.*\\?$)'), 'bisakah kamu mengantar'],
   // Who needs it? Left out, it became "you want to borrow a ladder" and "it took 20 seats".
   [word('^(?:butuh|perlu)(?= (?!(?:waktu|berapa|ke|(?:me|ber)\\p{L}{3,})(?!\\p{L}))(?!.*\\?$))'), 'saya butuh'],
   [word('^perlu(?= (?:ke|(?:me|ber)\\p{L}{3,})(?!\\p{L})(?!.*\\?$))'), 'saya perlu'],
