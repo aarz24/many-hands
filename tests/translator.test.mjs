@@ -50,6 +50,13 @@ test('many languages in a row do not wear it out', async () => {
 
 const english = async (text, kind = 'need') => (await translator.translate({ text, from: 'id', to: ['en'], kind })).en;
 
+test('spoken Indonesian distinguishes a powered fan, a supporter, and returning a loan', async () => {
+  assert.match(await english('Kipas anginnya masih nyala tapi nggak muter.'), /electric fan is still on but not spinning/);
+  assert.match(await english('Aku penggemar berat dia, tapi kipas anginku rusak.'), /big fan of them, but my electric fan is broken/);
+  assert.match(await english('Boleh aku pinjem kipas anginnya? Nanti malam aku balikin.'), /Can I borrow the electric fan\?.*tonight I'll give it back/);
+  assert.match(await english('Nggak bisa hari ini, baru bisa besok jam 3 sore.', 'reply'), /not available today.*only available tomorrow at 3 in the afternoon/);
+});
+
 test('what people really said on a phone means the same in English', async () => {
   // Word for word what Chrome wrote down on a Redmi Note 12, and what the repair card makes of it.
   for (const [heard, meant, item] of [

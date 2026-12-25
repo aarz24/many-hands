@@ -83,6 +83,10 @@ const REWORD = [
   [word('(?:nge)?benerin|(?:nge)?betulin|betulkan'), 'memperbaiki'],
   [word('(?:me)?minjemin|pinjemin|pinjamin|pinjamkan|(?:nga|ka)sih pinj[ae]m'), 'meminjamkan'],
   [word('minjem|pinjem'), 'pinjam'],
+  [word('(?<=(?:saya|aku|kami) )balikin(?=[.!?]|$| (?:besok|nanti|lusa|jam))'), 'akan mengembalikannya'],
+  [word('balikin'), 'mengembalikan'],
+  [word('(?<=tidak )muter'), 'berputar'],
+  [word('kipas anginku'), 'my electric fan'],
   [word('tem[ae]nin|nemenin'), 'menemani'],
   [word('siram'), 'menyiram'],
   [word('(?<=(?:bisa|biasa|mau|tolong|bantu) )(?:nge)?servi[sc]e?'), 'memperbaiki'], // "I can serve the sewing machine"
@@ -298,7 +302,7 @@ const NEXT_MACHINE = new RegExp('(?<= (?:menyala|nyala|mati|rusak|padam)) dan (?
 const WHEN_FREE = '(?= (?:hari ini|besok|lusa|nanti|jam|pukul|hari (?:' + DAYS.join('|') + '))(?!\\p{L}))';
 const AVAILABILITY = [
   [word('^(?:saya |aku )?tidak bisa' + WHEN_FREE), 'saya tidak tersedia'],
-  [word('(?:^|(?<=, ))(?:saya |aku )?(?:bisanya|(?:cuma|hanya) bisa)' + WHEN_FREE), 'saya hanya tersedia'],
+  [word('(?:^|(?<=, ))(?:saya |aku )?(?:bisanya|(?:cuma|hanya|baru) bisa)' + WHEN_FREE), 'saya hanya tersedia'],
 ];
 
 /**
@@ -327,7 +331,8 @@ export async function fromIndonesian(text, kind, translate, pivot = false) {
     // "Ada orang jatuh, dia...": one person, but the model writes "there were people falling".
     if (has(text, THEY)) words = words.replace(word('(?<=ada )orang(?! (?:yang|tua|lain)(?!\\p{L}))'), 'seseorang').replace(word('(?<=ada )orang(?= tua)'), 'seorang');
     if (who === 'they') words = words.replace(word(THEY), pivot ? 'orang ini' : 'mereka');
-    words = words.replace(WORKS, 'berfungsi');
+    words = words.replace(WORKS, (match, offset) =>
+      /^ (?:tapi|tetapi) tidak berputar\b/i.test(words.slice(offset + match.length)) ? 'on' : 'berfungsi');
 
     // "My mower is broken. Can anyone lend me the mower?" That other mower is theirs.
     let isTheirs = false;
