@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { Readable } from 'node:stream';
 import { test } from 'node:test';
 import { count, rows } from '../scripts/import-repair-data.mjs';
-import { clearer } from '../server/translator/household.mjs';
+import { atHome, clearer, forTarget } from '../server/translator/household.mjs';
 import { boardPosts, parseInvite, postReplies, showCode } from '../src/lib/board.ts';
 import { matches } from '../src/lib/match.ts';
 import { asQuestion, punctuate } from '../src/lib/punctuate.mjs';
@@ -137,6 +137,7 @@ test('a match works across languages, and only while both are still open', () =>
 test('English words with two meanings are made clear, and all others are left alone', () => {
   for (const [said, clear] of Object.entries({
     'My fan died.': 'My electric fan stopped working.',
+    'I can’t help today.': 'I cannot help today.',
     'I have a fan.': 'I have an electric fan.',
     'My iron is broken.': 'My electric iron is broken.',
     'I have two torches.': 'I have two flashlights.',
@@ -149,8 +150,32 @@ test('English words with two meanings are made clear, and all others are left al
   })) assert.equal(clearer(said), clear);
   for (const text of [
     "I'm a big fan of soup.", 'Football fans are welcome.', 'We have an iron gate to paint.', 'Can you iron my shirts?', 'Tap on the window.', 'Mind the step.',
+    'I need a handle.', 'I need a handrail.', 'I want a handyman.', 'My blowtorch broke.', 'I need a fan belt.',
     'Watch out for the dog.', 'I need a watch for my son.', 'My hand hurts.', 'I need a hand saw.', 'Our neighbour died last week.', 'My cat is dead.', 'He blocked my number.',
   ]) assert.equal(clearer(text), text);
+});
+
+test('household corrections stay in their own sentence', () => {
+  const mixed = 'I am a fan of music. I have an electric fan.';
+  assert.equal(atHome('Saya penggemar musik. Saya punya kipas listrik.', mixed, 'id'), 'Saya penggemar musik. Saya punya kipas angin.');
+  const turkish = 'Müzik hayranıyım ve bir vantilatöre ihtiyacım var.';
+  assert.equal(atHome(turkish, 'I am a fan of music and need an electric fan.', 'tr'), turkish);
+  assert.equal(atHome('Saya penggemar musik.', mixed, 'id'), 'Saya penggemar musik.');
+});
+
+test('Turkish gets unambiguous clock times', () => {
+  assert.equal(forTarget('At 12 am, at 12 pm, at 3:15 PM.', 'tr'), 'At 00:00, at 12:00, at 15:15.');
+  assert.equal(forTarget('I can come at 4 pm.', 'tr'), 'I will be able to come at 16:00.');
+});
+
+test('indirect questions stay statements', () => {
+  for (const [lang, text] of [
+    ['es', 'no recuerdo a qué hora llega'],
+    ['pt', 'não lembro a que horas começa'],
+    ['fr', 'je me demande à quelle heure il arrive'],
+    ['id', 'sampai sekarang blm ada yg bisa bantu'],
+    ['id', 'di sini gk ada yang bisa bantu'],
+  ]) assert.equal(punctuate(text, lang, 'reply'), text);
 });
 
 test('invites work as links, codes, and codes with spaces and dashes', () => {

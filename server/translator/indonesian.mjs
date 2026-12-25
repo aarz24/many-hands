@@ -33,8 +33,9 @@ function clock(all, jamHalf, half, said, minutes, part) {
   const hour = isHalf ? named - 1 || 12 : named;
   const isExact = !isHalf && !minutes && hour <= 12;
   const time = isExact ? hour : `${hour}${isHalf ? ':30' : (minutes ?? ':00').replace('.', ':')}`;
+  if (hour > 12 || hour === 0) return 'at ' + time;
   const day = {
-    siang: hour === 12 ? 'noon' : hour >= 9 ? 'in the morning' : 'in the afternoon',
+    siang: hour === 12 && (isExact || /^[:.]00$/.test(minutes)) ? 'noon' : hour >= 9 && hour < 12 ? 'in the morning' : 'in the afternoon',
     malam: hour >= 6 && hour <= 9 ? 'in the evening' : 'at night',
     sore: 'in the afternoon', pagi: 'in the morning', subuh: 'in the morning',
   }[part?.toLowerCase()];
@@ -56,6 +57,13 @@ function nightBefore(all, day) {
 }
 
 const REWORD = [
+  [word('yg'), 'yang'],
+  [word('blm'), 'belum'],
+  [word('gk|gak|ngga|nggak|enggak|engga|ga'), 'tidak'],
+  [word('gw|gue|gua'), 'saya'],
+  [word('dateng'), 'datang'],
+  [word('^ada tidak yang(?=.*\\?$)'), 'ada yang'],
+  [word('^(hari ini|besok|lusa|nanti) bisa tidak(?=(?: (?:jam|pukul) .*)?\\?$)'), 'apakah kamu tersedia $1'],
   // Phones write "rice cooker Saya", and a capital in the middle makes the model read "I".
   [/(?<=[\p{L}\d,] )Saya\b/gu, 'saya'],
   [word('(?<!(?:laptop|printer|komputer|merek|merk|tinta) )(?:hp|hape|handphone)'), 'ponsel'],
@@ -286,20 +294,27 @@ const MEANT = [ // [when this was said, what the model writes, what it means]
 ];
 
 const SENTENCES = /(?<=[.!?…]["”')]*)(\s+)(?=["“'(]*\p{Lu})/u;
+const NEXT_MACHINE = new RegExp('(?<= (?:menyala|nyala|mati|rusak|padam)) dan (?=' + MACHINE + ' (?:angin )?(?:saya|aku|kami) )', 'giu');
+const WHEN_FREE = '(?= (?:hari ini|besok|lusa|nanti|jam|pukul|hari (?:' + DAYS.join('|') + '))(?!\\p{L}))';
+const AVAILABILITY = [
+  [word('^(?:saya |aku )?tidak bisa' + WHEN_FREE), 'saya tidak tersedia'],
+  [word('(?:^|(?<=, ))(?:saya |aku )?(?:bisanya|(?:cuma|hanya) bisa)' + WHEN_FREE), 'saya hanya tersedia'],
+];
 
 /**
  * @param {string} text Indonesian with its punctuation
  * @param {'need' | 'offer' | 'reply'} [kind]
  * @param {(text: string) => Promise<string>} translate the model
- * @param {'he'} [guess] keep the model's "he" where nobody said who it is
+ * @param {boolean} [pivot] make singular "they" explicit for other models
  * @returns {Promise<string>} English
  */
-export async function fromIndonesian(text, kind, translate, guess) {
+export async function fromIndonesian(text, kind, translate, pivot = false) {
   const isNow = kind === 'need' && !has(text, WHEN);
-  const start = apply(POLITE, text);
+  // Both faults become "rusak" for the model. Keep each with its own appliance.
+  const start = apply(POLITE, text).replace(NEXT_MACHINE, '. ').replace(/(?<=\. )\p{Ll}/gu, capital);
   let whole = BREAKS.reduce((all, end) => all.replace(end, '. '), start);
   if (whole !== start) whole = whole.replace(/(?<=\. )\p{Ll}/gu, (first) => first.toUpperCase()).replace(/(?<!\p{P})$/u, '.');
-  const who = guess ?? whoIs(whole);
+  const who = whoIs(whole);
   const parts = whole.split(SENTENCES); // every second one is the space between two sentences
   const english = [];
   for (const [index, part] of parts.entries()) english.push(index % 2 ? part : await sentence(part, parts.slice(0, index).join('')));
@@ -308,9 +323,10 @@ export async function fromIndonesian(text, kind, translate, guess) {
   async function sentence(said, before) {
     const rules = [...(kind === 'reply' ? REPLYING : []), ...REWORD, ...(kind === 'need' || said.endsWith('?') ? ASKING : [])];
     let words = apply(rules, said);
+    if (kind === 'reply' && !said.endsWith('?')) words = apply(AVAILABILITY, words);
     // "Ada orang jatuh, dia...": one person, but the model writes "there were people falling".
     if (has(text, THEY)) words = words.replace(word('(?<=ada )orang(?! (?:yang|tua|lain)(?!\\p{L}))'), 'seseorang').replace(word('(?<=ada )orang(?= tua)'), 'seorang');
-    if (who === 'they') words = words.replace(word(THEY), 'mereka');
+    if (who === 'they') words = words.replace(word(THEY), pivot ? 'orang ini' : 'mereka');
     words = words.replace(WORKS, 'berfungsi');
 
     // "My mower is broken. Can anyone lend me the mower?" That other mower is theirs.
@@ -328,7 +344,7 @@ export async function fromIndonesian(text, kind, translate, guess) {
     }
 
     // So does the last of several: "my child inside".
-    if ((before && !/\p{P}$/u.test(words)) || OPEN.test(words)) words = `${capital(words)}.`;
+    if ((before && !/\p{P}$/u.test(words)) || OPEN.test(words) || (kind === 'need' && / rusak$/i.test(words))) words = capital(words) + '.';
     let english = await translate(/^\p{Lu}/u.test(said) ? capital(words) : words);
     english = english.replace(/\b(is|are|was|were|do|does|did|has|have|had|could|would|should)n not\b/gi, "$1n't");
     for (const [when, writes, means] of MEANT) if (has(said, when)) english = english.replace(writes, means);
@@ -341,7 +357,12 @@ export async function fromIndonesian(text, kind, translate, guess) {
     // "Saya bisa datang" is a plan, not something from the past.
     if (has(said, 'bisa') && !has(text, WHEN)) english = english.replace(/\b(?:was|were) able to\b/g, 'can').replace(/\bcould have (?=come\b)/g, 'can ');
     if (new Set(wrong).size === 1 && !has(said, 'rusak')) english = sayWhatIsWrong(english, wrong[0]);
-    if (isTheirs && !guess) english = english.replace(/\blend( me| us)? (one|it)\b/, 'lend$1 theirs');
+    if (has(said, 'kipas(?:ku|mu|nya)?') && !has(said, 'penggemar|kipas (?:tangan|lipat|plafon|langit-langit)')) {
+      english = english.replace(/(?<!electric |ceiling |hand |folding |computer )\bfan(?=s?\b)/gi, 'electric fan')
+        .replace(/\ba electric fan\b/gi, (a) => a[0] + 'n electric fan')
+        .replace(/\b(electric fans?) (?:(?:is|are) dead|died)\b/gi, '$1 stopped working');
+    }
+    if (isTheirs && !pivot) english = english.replace(/\blend( me| us)? (one|it)\b/, 'lend$1 theirs');
     else if (isOwned) english = english.replace(/\blend( me| us)? (?:the|his|her)\b/, 'lend$1 their');
 
     const isTold = has(text, 'laki-laki|lelaki|cowok|perempuan|cewek|putra|putri');

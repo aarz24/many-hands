@@ -34,7 +34,7 @@ test('Indonesian messages from before get the better translation, and nothing el
   server = await startServer({}, server.dataDir);
   sari.pb.baseURL = server.url;
   const again = await translated('posts', fan);
-  assert.equal(again.translations.en, 'My fan is dead. Does anyone have a spare fan tonight?');
+  assert.equal(again.translations.en, 'My electric fan stopped working. Does anyone have a spare electric fan tonight?');
   assert.ok(again.translations.es && again.translations.es !== 'viejo');
   assert.equal(again.item, 'fan');
   assert.equal(again.body, said, 'what was said stays as it was');
