@@ -50,6 +50,29 @@ test('many languages in a row do not wear it out', async () => {
 
 const english = async (text, kind = 'need') => (await translator.translate({ text, from: 'id', to: ['en'], kind })).en;
 
+test('pickup roles, cancellations and conditions survive the English pivot', async () => {
+  const cases = [
+    ['Bisa jemput ibu saya di rumah sakit jam setengah delapan malam?', /Can you pick up my mother.*7:30 in the evening/, /Puedes recoger a mi madre.*7:30 de la noche/],
+    ['Bisa saya jemput kamu jam 3 sore?', /Can I pick you up/, /Puedo recogerte/],
+    ['Bisa antar ayah saya ke klinik?', /Can you take my father/, /Puedes llevar a mi padre/],
+    ['Aku bisa bantu kalau nggak hujan.', /if it doesn't rain/, /si no llueve/],
+    ['Nggak jadi, udah ada yang bantu.', /No need.*got help/, /No es necesario.*tengo ayuda/],
+    ['Gak jadi dateng besok.', /won't be coming tomorrow/, /No vendré mañana/],
+  ];
+  for (const [text, englishPattern, spanishPattern] of cases) {
+    const { en, es } = await translator.translate({ text, from: 'id', to: ['en', 'es'], kind: 'reply' });
+    assert.match(en, englishPattern);
+    assert.match(es, spanishPattern);
+  }
+});
+
+test('spoken Indonesian distinguishes a powered fan, a supporter, and returning a loan', async () => {
+  assert.match(await english('Kipas anginnya masih nyala tapi nggak muter.'), /electric fan is still on but not spinning/);
+  assert.match(await english('Aku penggemar berat dia, tapi kipas anginku rusak.'), /big fan of them, but my electric fan is broken/);
+  assert.match(await english('Boleh aku pinjem kipas anginnya? Nanti malam aku balikin.'), /Can I borrow the electric fan\?.*tonight I'll give it back/);
+  assert.match(await english('Nggak bisa hari ini, baru bisa besok jam 3 sore.', 'reply'), /not available today.*only available tomorrow at 3 in the afternoon/);
+});
+
 test('what people really said on a phone means the same in English', async () => {
   // Word for word what Chrome wrote down on a Redmi Note 12, and what the repair card makes of it.
   for (const [heard, meant, item] of [
@@ -57,7 +80,7 @@ test('what people really said on a phone means the same in English', async () =>
     ['mesin jahit aku rusak Ada yang bisa bantu membetulkannya', 'My sewing machine is broken. Can anyone help fix it?', 'sewing_machine'],
     ['mesin pemotong rumput saya rusak Apakah ada seseorang yang bisa meminjamkan mesin pemotong rumputnya kepada saya',
       'My lawn mower is broken. Is there anyone who can lend me theirs?', ''], // the repair data has no lawn mowers
-    ['kipas angin saya mati Ada yang punya kipas cadangan malam ini', 'My fan is dead. Does anyone have a spare fan tonight?', 'fan'],
+    ['kipas angin saya mati Ada yang punya kipas cadangan malam ini', 'My electric fan stopped working. Does anyone have a spare electric fan tonight?', 'fan'],
     ['rice cooker Saya tidak menyala anak saya lapar ada yang bisa pinjamkan sebentar',
       "My rice cooker won't turn on. My child is hungry. Can anyone lend one for a bit?", 'small_kitchen'],
     ['Saya butuh tangga untuk hari Sabtu', 'I need a ladder for Saturday', ''],
@@ -98,7 +121,7 @@ test('things at home keep their meaning, both ways', async () => {
   ]) assert.match(await english(said, kind), means, said);
   // English readers see what was said, not the wording made for the next model.
   const { en, es } = await translator.translate({ text: 'Kipas angin saya mati.', from: 'id', to: ['en', 'es'], kind: 'need' });
-  assert.equal(en, 'My fan is dead.');
+  assert.equal(en, 'My electric fan stopped working.');
   assert.match(es, /ventilador/);
 });
 
@@ -109,7 +132,7 @@ test('machines die and will not turn on, and only they get a repair card', async
     ['laptop saya rusak ada yang bisa bantu', 'My laptop is broken. Can anyone help?', 'laptop'],
     ['listrik di rumah saya mati ada yang punya senter', 'The electricity in my house is out. Does anyone have a flashlight?', ''],
     ['kucing saya mati ada yang bisa bantu menguburkannya', 'My cat died. Can anyone help bury it?', ''],
-    ['boleh pinjam kipas sampai besok', 'Can I borrow a fan until tomorrow?', ''],
+    ['boleh pinjam kipas sampai besok', 'Can I borrow an electric fan until tomorrow?', ''],
     ['ada yang bisa pinjamkan setrika sampai besok', 'Can anyone lend an iron until tomorrow?', ''],
   ]) {
     const got = await english(heard);
@@ -136,7 +159,29 @@ test('nobody becomes a man, a woman or the owner by guessing', async () => {
   assert.match(es, /necesita\b/);
 });
 
+test('short Indonesian messages preserve negation, ownership and availability', async () => {
+  assert.match(await english('di sini gk ada yang bisa bantu'), /no one|nobody/i);
+  assert.match(await english('sampai sekarang blm ada yg bisa bantu'), /no one|nobody/i);
+  assert.equal(await english('ada gk yg bisa bantu'), 'Can anyone help?');
+  assert.equal(await english('ada yg bisa bantu benerin kipas angin gw?'), 'Can anyone help fix my electric fan?');
+  assert.equal(await english('kipas saya mati'), 'My electric fan stopped working.');
+  assert.match(await english('Kipas angin di rumah rusak'), /electric fan .* is broken/i);
+  assert.match(await english('kipas saya gk nyala'), /won't turn on/);
+  assert.match(await english('kipas saya tidak menyala dan kulkas saya mati'), /won't turn on.*refrigerator is dead/);
+  assert.match(await english('Gak bisa hari ini, bisanya besok jam 3 sore', 'reply'), /not available today.*only available tomorrow at 3 in the afternoon/);
+  assert.match(await english('besok bisa gak jam 3 sore?', 'reply'), /available tomorrow at 3 in the afternoon\?/);
+  const { es } = await translator.translate({ text: 'dia bisa bantu besok jam 3 sore', from: 'id', to: ['es'], kind: 'reply' });
+  assert.match(es, /esta persona puede ayudar/i);
+});
+
+test('appliances and people retain separate meanings in one post', async () => {
+  const { id } = await translator.translate({ text: 'I am a fan of the team. I have a spare electric fan.', from: 'en', to: ['id'], kind: 'offer' });
+  assert.match(id, /penggemar.*kipas angin/i);
+});
+
 test('a time stays that time', async () => {
+  assert.equal(await english('Saya datang jam 13.30 siang.', 'reply'), 'I will come at 13:30.');
+  assert.match(await english('Saya datang jam 12.30 siang.', 'reply'), /12:30 in the afternoon/);
   for (const [heard, time] of [ // "5" alone used to become "5 a.m." or "5 hours"
     ['saya bisa datang besok jam 5', /at 5 o'clock/], ['saya bisa datang jam lima sore', /at 5 in the afternoon/], ['jam setengah tujuh malam', /at 6:30 in the evening/i],
     ['jam 11 siang', /11 in the morning/], ['jam dua malam', /2 at night/], ['saya di rumah dari jam 5 sampai jam 7 malam', /5 o'clock until 7 in the evening/],
@@ -154,7 +199,7 @@ test('nobody comes on the wrong day', async () => {
     ['reply', 'suami saya pulang besok', 'My husband will be home tomorrow.'], // was "came home tomorrow"
     ['need', 'kakak saya melahirkan besok ada yang bisa jaga rumah', 'My older sibling will give birth tomorrow. Can anyone take care of the house?'],
     ['reply', 'saya kembalikan minggu depan', "I'll give it back next week."],
-    ['offer', 'saya bisa memperbaiki kipas angin gratis hari Sabtu', 'I can fix the fan for free Saturday'], // the help is free, not the fan
+    ['offer', 'saya bisa memperbaiki kipas angin gratis hari Sabtu', 'I can fix the electric fan for free Saturday'], // the help is free, not the fan
   ]) assert.equal(await english(heard, kind), meant);
 });
 

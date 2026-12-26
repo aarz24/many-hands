@@ -34,7 +34,7 @@ const claude = (model) => createClaudeTranslator({ client: new Anthropic({ apiKe
 
 test('asks once for every language, and always for English', async () => {
   asked = []; answer = pretend;
-  const result = await claude().translate({ text: 'Mi hervidor está roto', from: 'es', to: ['ar', 'tl'], context: 'Hola' });
+  const result = await claude().translate({ text: 'Mi hervidor está roto', from: 'es', to: ['ar', 'tl'], kind: 'reply', context: 'Hola' });
   assert.deepEqual(result, { en: '[en] Mi hervidor está roto', ar: '[ar] Mi hervidor está roto', tl: '[tl] Mi hervidor está roto' });
   assert.equal(asked.length, 1);
   const { path, headers, body } = asked[0];
@@ -45,6 +45,7 @@ test('asks once for every language, and always for English', async () => {
   assert.deepEqual(body.output_config.format.schema.required.sort(), ['ar', 'en', 'tl']);
   assert.equal(body.fallbacks, 'default');
   assert.equal(JSON.parse(body.messages[0].content).this_is_a_reply_to, 'Hola');
+  assert.equal(JSON.parse(body.messages[0].content).post_type, 'reply');
 });
 
 test('leaves out what the cheaper model does not support', async () => {
@@ -57,7 +58,7 @@ test('leaves out what the cheaper model does not support', async () => {
 
 test('treats a refused, cut off or broken answer as no translation', async () => {
   asked = [];
-  for (const reply of [message('', 'refusal'), message('{"en":"half', 'max_tokens'), message('{"en":"half', 'schema_enforcement_failed'), message('{"wrong":"shape"}')]) {
+  for (const reply of [message('', 'refusal'), message('{"en":"half', 'max_tokens'), message('{"en":"half', 'schema_enforcement_failed'), message('{"wrong":"shape"}'), message('{"en":"  "}')]) {
     answer = () => [200, reply];
     await assert.rejects(claude().translate({ text: 'Hola', from: 'es', to: [] }), undefined, reply.stop_reason);
   }

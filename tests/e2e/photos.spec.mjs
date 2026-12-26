@@ -45,7 +45,7 @@ test('a photo reaches everyone, but not where it was taken', async ({ phone, hos
   await sari.getByRole('button', { name: 'Pasang di papan' }).click();
   await expect(shown(sari.getByRole('img', { name: 'Foto' }))).toBeVisible();
 
-  await expect(ben.getByRole('link', { name: 'My fan is dead.' })).toBeVisible();
+  await expect(ben.getByRole('link', { name: 'My electric fan stopped working.' })).toBeVisible();
   await photos(ben).click(); // opens the post, like its words do
   await expect(ben.getByRole('textbox', { name: 'Write a reply' })).toBeVisible();
   await expect.poll(async () => { const { width, height } = await photos(ben).boundingBox(); return width / height; }).toBeCloseTo(3 / 4, 1); // upright, and all of it

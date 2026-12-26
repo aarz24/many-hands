@@ -57,7 +57,7 @@ test('a dead fan and a rice cooker reach the neighbour as what they are, with a 
   const sari = await phone({ name: 'Sari', lang: 'id', setup: fakeSpeech });
   for (const [turn, heard, written, meant, item] of [ // both word for word from a real phone
     [0, 'kipas angin saya mati Ada yang punya kipas cadangan malam ini', 'Kipas angin saya mati. Ada yang punya kipas cadangan malam ini?',
-      'My fan is dead. Does anyone have a spare fan tonight?', 'Fan'],
+      'My electric fan stopped working. Does anyone have a spare electric fan tonight?', 'Fan'],
     [1, 'rice cooker Saya tidak menyala anak saya lapar ada yang bisa pinjamkan sebentar', 'Rice cooker Saya tidak menyala. Anak saya lapar. Ada yang bisa pinjamkan sebentar?',
       "My rice cooker won't turn on. My child is hungry. Can anyone lend one for a bit?", 'Small kitchen appliance'],
   ]) {

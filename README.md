@@ -154,7 +154,7 @@ phone or browser ── posts, replies ──▶ PocketBase (one file, stores ev
 
 - A message appears at once in its own language. Translations land a moment later. Each direction, say Spanish to English, has its own engine, so one message goes into several languages at once and a broken engine can't stop the others.
 - Phones write speech down without question marks, and the free translator then takes "can anyone help" for "someone can help". `src/lib/punctuate.mjs` puts the marks back. When it isn't sure, it leaves the sentence alone and shows whoever spoke a button: "Is this a question?"
-- The free Indonesian model learned written Indonesian, not the way neighbours talk: "kipas saya mati" (my fan is dead) became "my fan is off", and every child a son. `server/translator/indonesian.mjs` gives it words it knows and corrects what it always gets wrong. Found another one? Add a line there and a test in `tests/translator.test.mjs`. The post itself keeps the words that were said, one tap away for everyone.
+- The free Indonesian model learned written Indonesian, not the way neighbours talk: "kipas saya mati" (my electric fan stopped working) became "my fan is off", and every child a son. `server/translator/indonesian.mjs` gives it words it knows and corrects what it always gets wrong. Found another one? Add a line there and a test in `tests/translator.test.mjs`. The post itself keeps the words that were said, one tap away for everyone.
 - English has traps of its own, and every translation passes through it: "my fan died" became "my admirers passed away". `server/translator/household.mjs` swaps such words for clearer ones before the English goes on to the next language. Nobody sees that wording.
 - A need and an offer find each other on the phone itself, so nothing extra is sent or stored. `src/lib/match.ts` compares the English versions, whatever the two were written in. It knows common things by several names, and takes any other thing by its own name. It can miss one or be wrong, so it only shows you what the neighbour wrote, never that it fits.
 - With no signal, the app opens and works from what it last saw. Anything you do waits, and is sent exactly once.
@@ -180,6 +180,8 @@ npm run test:e2e
 ```
 
 The first tests the server, the translations and the words. The second drives the real app in a browser: two people without a shared language, lost signal, blocked connections, voice, photos, leaving. It needs `npm run build` first, and `npx playwright install chromium` once.
+
+For an extra offline translation check, run `node --test tests/multilingual.mjs`. It downloads any missing language packs, checks the word for a fan in all 72 directions, and checks selected schedules and borrowing requests. It does not measure overall translation accuracy.
 
 ## What it can't do yet
 
